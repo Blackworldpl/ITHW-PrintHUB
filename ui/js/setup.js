@@ -307,6 +307,7 @@ function usbFindings(r){
   if(hi?.reply){out.push(['ok',`Drukarka${sn?' SN '+sn:''} odpowiada przez USB w ${hi.ms} ms: ${hi.reply.replace(/<STX>|<ETX>|\\r|\\n/g,' ').trim()}.`]);if(!hs?.reply)out.push(['warn','Stan drukarki (~HS) nie przyszedł. Odczyt stanu po USB może nie działać na tym modelu.'])}
   else out.push(['bad',`Drukarka${sn?' SN '+sn:''}: połączenie się otwiera, ale drukarka nic nie odpowiada (${hi?.error||'brak danych'}). Najczęściej to USB działające tylko w jedną stronę albo inny program, który przechwytuje odpowiedzi. Wyłącz i włącz drukarkę i spróbuj ponownie.`]);
  }
+ for(const h of r.hints||[])out.push([h.k==='ok'?'ok':'warn',h.t]);
  if(queues.length)out.push(['info','Drukarki Zebra w Windows: '+queues.map(q=>q.name+' ('+q.port+(q.jobs?', zadania w kolejce: '+q.jobs:'')+')').join(', ')+'.']);
  return out
 }
@@ -316,7 +317,8 @@ function usbText(r,f){
   'Urządzenia Zebra (VID 0A5F):',...(r.devices||[]).map(d=>`  ${d.instance} | ${d.name||d.description} | klasa ${d.class} | sterownik ${d.service} | problem ${d.problem??'?'}`),
   'Interfejsy USBPRINT:',...(r.interfaces||[]).map(p=>'  '+p),
   'Próby połączenia:',...(r.probes||[]).map(p=>'  '+p.path+'\n    '+(p.open?(p.steps||[]).map(s=>s.cmd+': '+(s.reply?s.ms+' ms, '+s.bytes+' B, '+s.reply:'błąd '+s.error+(s.code!=null?' (kod '+s.code+')':''))).join('\n    '):'otwarcie: '+p.error+(p.code!=null?' (kod '+p.code+')':''))),
-  'Kolejki drukarek Windows:',...(r.queues||[]).map(q=>`  ${q.name} | port ${q.port} | sterownik ${q.driver} | status ${q.status} | zadania ${q.jobs}`)].join('\n')
+  'Kolejki drukarek Windows:',...(r.queues||[]).map(q=>`  ${q.name} | port ${q.port} | sterownik ${q.driver} | status ${q.status} | zadania ${q.jobs} | dwukierunkowa ${q.bidi==null?'?':q.bidi?'tak':'nie'}${q.offline?' | OFFLINE':''}`),
+  'Odczyt przez kolejkę Windows (tylko diagnostyka):',...((r.spool||[]).length?(r.spool||[]).flatMap(q=>[`  ${q.queue} | port ${q.port} | dwukierunkowa ${q.bidi?'tak':'nie'}`,...(q.tries||[]).map(t=>`    ${t.mode}: ${t.reply?t.ms+' ms, '+t.bytes+' B, '+t.reply:'błąd '+t.error+(t.code!=null?' (kod '+t.code+')':'')}`)]):['  brak kolejek do sprawdzenia'])].join('\n')
 }
 async function usbDiag(){
  dialog('Diagnostyka USB','<p id="usbOut">Sprawdzanie USB… to trwa do kilku sekund.</p>',()=>{},'Zamknij');

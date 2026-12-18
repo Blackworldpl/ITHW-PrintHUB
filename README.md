@@ -15,7 +15,7 @@ Program do zarządzania drukarkami Zebra, od jednej drukarki na biurku po kilkas
 - **Menu:** na górze strony do codziennej pracy, a Serwis, Szablony, Flota, Konsola ZPL i Historia są w zwijanej sekcji „Zaawansowane”.
 - **Szybkie przejście** (Ctrl+E albo „Szukaj…” w menu): wpisz fragment nazwy, IP, numeru seryjnego, modelu, grupy albo notatki i Enter otwiera kartę drukarki. Znajduje też strony i częste akcje.
 - **Notatki i historia w karcie drukarki:** krótkie notatki serwisowe z datą (np. „wymieniona głowica”) i ostatnie operacje na tej drukarce. Notatki są przeszukiwane razem z listą. Przy adresie IP są „Panel WWW drukarki” i „Kopiuj IP”.
-- **Diagnostyka USB** (Nowa drukarka → Diagnostyka USB): pokazuje zwykłymi zdaniami, co Windows widzi na USB (urządzenia Zebra, sterownik, kod problemu z Menedżera urządzeń, kolejki ZDesigner), czy połączenie się otwiera i co drukarka odpowiada na `~HI` i `~HS`. Raport można skopiować albo zapisać do pliku.
+- **Diagnostyka USB** (Nowa drukarka → Diagnostyka USB): pokazuje zwykłymi zdaniami, co Windows widzi na USB (urządzenia Zebra, sterownik, kod problemu z Menedżera urządzeń, kolejki ZDesigner), czy połączenie się otwiera i co drukarka odpowiada na `~HI` i `~HS`. Sprawdza też, czy kolejki Windows mają włączoną obsługę dwukierunkową (częsta przyczyna braku odpowiedzi po USB), i próbuje odczytu przez kolejkę. Raport można skopiować albo zapisać do pliku.
 
 ## Wygląd i dźwięki
 

@@ -1,6 +1,6 @@
 [package]
 name = "printhub"
-version = "1.13.0"
+version = "1.14.0"
 description = "PrintHUB by IT HARDWARE"
 edition = "2021"
 build = "build.rs"

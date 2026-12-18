@@ -2,6 +2,17 @@
 
 Każda zmiana w kodzie to nowa wersja. Nagłówek sekcji ma postać `## v1.08 · data` i musi się zgadzać z wersją w `Cargo.toml` (1.8.0 to v1.08). Treść sekcji trafia do opisu wydania na GitHub.
 
+## v1.14 · 2026-12-18
+
+Diagnostyka USB pokazuje, dlaczego drukarka milczy, i podpowiada, co zrobić.
+
+- **Raport z prawdziwej ZT231 pokazał, gdzie leży problem:** Windows widzi drukarkę, połączenie się otwiera i polecenia wychodzą, ale odpowiedź nie wraca. Sam odczyt po stronie PrintHUB wygląda poprawnie, więc podejrzenie pada na sterownik ZDesigner z włączoną obsługą dwukierunkową, który odpytuje drukarkę sam i zabiera jej odpowiedzi. Ta wersja ma to rozstrzygnąć na danych, a nie zgadywać.
+- **Kolejki Windows w raporcie:** przy każdej kolejce widać teraz, czy ma włączoną obsługę dwukierunkową, czy jest offline, oraz czy wiele kolejek siedzi na jednym porcie.
+- **Próba odczytu przez kolejkę Windows** (tylko w diagnostyce): dla kolejek tego samego modelu program wysyła `~HI` jako zadanie RAW i próbuje odczytać odpowiedź na dwa sposoby, w trakcie zadania i po jego zakończeniu. Wynik jest w raporcie. Dzięki temu będzie wiadomo, czy ta droga w ogóle działa, zanim zostanie użyta do konfiguracji. Zadanie `~HI` niczego nie drukuje.
+- **Trzecia próba bezpośrednia:** oprócz `~HI` i `~HS` program pyta o numer seryjny poleceniem SGD (`device.unique_id`).
+- **Wskazówki prostym językiem** w raporcie: które kolejki mają obsługę dwukierunkową i jak ją wyłączyć (Właściwości drukarki, Porty), że model ma zbędne kopie kolejek, oraz gdy odpowiedź przychodzi przez kolejkę.
+- **Nie zmieniono sposobu łączenia z drukarką.** Konfiguracja przez USB i most nadal używają połączenia bezpośredniego. Odczyt przez kolejkę wejdzie do programu dopiero wtedy, gdy raport z prawdziwej drukarki pokaże, że działa. Odczyt przez kolejkę nie był sprawdzany na prawdziwym sprzęcie.
+
 ## v1.13 · 2026-12-18
 
 Automatyzacja, tryb operatora, wiersz poleceń i plan hali.

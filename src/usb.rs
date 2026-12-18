@@ -237,18 +237,154 @@ pub fn diagnose() -> V {
             .filter(|p| parse_path(p).is_some())
             .map(|p| probe(p))
             .collect();
-        json!({
+        let devices = win::zebra_devices();
+        let queues = win::print_queues();
+        // The same question asked through the Windows print queue of each connected model, so the
+        // report shows which way (if any) gets an answer out of the printer.
+        let models: Vec<String> = devices
+            .iter()
+            .filter_map(|d| model_token(d["name"].as_str().or(d["description"].as_str())?))
+            .collect();
+        let spool: Vec<V> = spool_candidates(&queues, Some(&models))
+            .into_iter()
+            .take(4)
+            .map(|(name, port, bidi)| {
+                json!({"queue":name,"port":port,"bidi":bidi,
+                    "tries":[win::spool_try(&name, true), win::spool_try(&name, false)]})
+            })
+            .collect();
+        let mut report = json!({
             "os": "windows",
-            "devices": win::zebra_devices(),
+            "devices": devices,
             "interfaces": interfaces,
-            "queues": win::print_queues(),
+            "queues": queues,
             "probes": probes,
-        })
+            "spool": spool,
+        });
+        report["hints"] = json!(hints(&report));
+        report
     }
     #[cfg(not(windows))]
     {
-        json!({"os":"other","devices":[],"interfaces":[],"queues":[],"probes":[]})
+        json!({"os":"other","devices":[],"interfaces":[],"queues":[],"probes":[],"spool":[],"hints":[]})
     }
+}
+
+/// "ZTC ZT231-203dpi ZPL" and "ZDesigner ZT231-203dpi ZPL (Kopia 1)" both give "zt231".
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn model_token(name: &str) -> Option<String> {
+    name.split(|c: char| !c.is_ascii_alphanumeric())
+        .map(str::to_ascii_lowercase)
+        .find(|t| {
+            (4..=8).contains(&t.len())
+                && t.starts_with(|c: char| c.is_ascii_lowercase())
+                && t.bytes().filter(u8::is_ascii_digit).count() >= 3
+        })
+}
+
+/// Windows print queues on a USB port with a Zebra driver, one per port, queues with two-way
+/// support first. With `models`, only queues of those printer models. (name, port, bidi)
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn spool_candidates(queues: &[V], models: Option<&[String]>) -> Vec<(String, String, bool)> {
+    let mut found: Vec<(String, String, bool)> = Vec::new();
+    for q in queues {
+        let (name, port, driver) = (
+            q["name"].as_str().unwrap_or(""),
+            q["port"].as_str().unwrap_or(""),
+            q["driver"].as_str().unwrap_or(""),
+        );
+        let usb_port = port.len() > 3
+            && port[..3].eq_ignore_ascii_case("usb")
+            && port[3..].bytes().all(|b| b.is_ascii_digit());
+        let lower = driver.to_ascii_lowercase();
+        if !usb_port || !(lower.contains("zdesigner") || lower.contains("zebra")) {
+            continue;
+        }
+        if let Some(m) = models {
+            if !model_token(driver).is_some_and(|t| m.contains(&t)) {
+                continue;
+            }
+        }
+        found.push((
+            name.to_owned(),
+            port.to_ascii_uppercase(),
+            q["bidi"].as_bool().unwrap_or(false),
+        ));
+    }
+    found.sort_by_key(|f| !f.2);
+    let mut seen: Vec<String> = Vec::new();
+    found.retain(|f| {
+        let new = !seen.contains(&f.1);
+        if new {
+            seen.push(f.1.clone());
+        }
+        new
+    });
+    found
+}
+
+/// Plain-language conclusions drawn from the raw report: [{k: ok|warn|info, t: text}].
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn hints(r: &V) -> Vec<V> {
+    let mut out = Vec::new();
+    let list = |k: &str| r[k].as_array().cloned().unwrap_or_default();
+    let silent = list("probes").iter().any(|p| {
+        p["open"] == true
+            && p["steps"]
+                .as_array()
+                .is_some_and(|s| !s.is_empty() && s.iter().all(|x| x["reply"].is_null()))
+    });
+    let models: Vec<String> = list("devices")
+        .iter()
+        .filter_map(|d| model_token(d["name"].as_str().or(d["description"].as_str())?))
+        .collect();
+    let mine: Vec<V> = list("queues")
+        .into_iter()
+        .filter(|q| {
+            let port = q["port"].as_str().unwrap_or("").to_ascii_lowercase();
+            port.starts_with("usb")
+                && q["driver"]
+                    .as_str()
+                    .and_then(model_token)
+                    .is_some_and(|t| models.contains(&t))
+        })
+        .collect();
+    let names = |v: &[&V]| {
+        v.iter()
+            .filter_map(|q| q["name"].as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    if silent {
+        let bidi: Vec<&V> = mine.iter().filter(|q| q["bidi"] == true).collect();
+        if !bidi.is_empty() {
+            out.push(json!({"k":"warn","t":format!(
+                "Kolejki Windows tej drukarki mają włączoną obsługę dwukierunkową ({}). Sterownik ZDesigner odpytuje wtedy drukarkę sam i może zabierać jej odpowiedzi. Wyłącz to: Ustawienia Windows, Drukarki, wybrana kolejka, Właściwości drukarki, zakładka Porty, odznacz „Włącz obsługę dwukierunkową”. Potem „Sprawdź ponownie”. Zwykle to rozwiązuje brak odpowiedzi po USB.", names(&bidi))}));
+        }
+        let mut ports: Vec<String> = Vec::new();
+        for q in &mine {
+            let p = q["port"].as_str().unwrap_or("").to_ascii_uppercase();
+            if !ports.contains(&p) {
+                ports.push(p);
+            }
+        }
+        if mine.len() > ports.len() || mine.len() > 1 {
+            let all: Vec<&V> = mine.iter().collect();
+            out.push(json!({"k":"warn","t":format!(
+                "Ten model ma w Windows kilka kolejek ({}), a każda może osobno odpytywać drukarkę po USB. Zbędne kopie warto usunąć.", names(&all))}));
+        }
+    }
+    for s in list("spool") {
+        for t in s["tries"].as_array().into_iter().flatten() {
+            if t["reply"].as_str().is_some_and(|x| !x.is_empty()) {
+                out.push(json!({"k":"ok","t":format!(
+                    "Odpowiedź drukarki przychodzi przez kolejkę „{}” (odczyt {}). PrintHUB może z niej korzystać, to wejdzie w następnej wersji.",
+                    s["queue"].as_str().unwrap_or("?"),
+                    if t["mode"] == "w trakcie zadania" { "w trakcie zadania" } else { "po zakończeniu zadania" })}));
+            }
+        }
+    }
+    out
 }
 
 /// Opens one interface and sends ~HI and ~HS, recording time, bytes and errors.
@@ -262,7 +398,7 @@ fn probe(path: &str) -> V {
         }
     };
     let mut steps = vec![];
-    for cmd in ["~HI", "~HS"] {
+    for cmd in ["~HI", "~HS", "! U1 getvar \"device.unique_id\""] {
         let t = std::time::Instant::now();
         let step = match exchange(&mut port, cmd) {
             Ok(reply) => {
@@ -551,10 +687,105 @@ mod win {
                     "driver": wide_to_string(p.pDriverName),
                     "status": p.Status,
                     "jobs": p.cJobs,
+                    // PRINTER_ATTRIBUTE_ENABLE_BIDI, _WORK_OFFLINE, _DIRECT
+                    "bidi": p.Attributes & 0x800 != 0,
+                    "offline": p.Attributes & 0x400 != 0,
+                    "direct": p.Attributes & 0x2 != 0,
                 }));
             }
         }
         out
+    }
+
+    /// Diagnostic only: sends ~HI through a Windows print queue as a RAW job and tries to read the
+    /// answer back with ReadPrinter, either while the job is open or after it has ended. The read
+    /// runs on a helper thread because ReadPrinter has no time limit; the job is always closed on
+    /// another detached thread so a blocked read can never hold up the report or the queue.
+    pub fn spool_try(queue: &str, inside: bool) -> serde_json::Value {
+        use windows_sys::Win32::Graphics::Printing::{
+            ClosePrinter, EndDocPrinter, OpenPrinterW, ReadPrinter, StartDocPrinterW, WritePrinter,
+            DOC_INFO_1W, PRINTER_HANDLE,
+        };
+        let mode = if inside {
+            "w trakcie zadania"
+        } else {
+            "po zakończeniu zadania"
+        };
+        let started = std::time::Instant::now();
+        let fail =
+            |what: &str, code: u32| serde_json::json!({"mode":mode,"error":what,"code":code});
+        let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain(Some(0)).collect() };
+        // SAFETY: every pointer handed to winspool points into a buffer that outlives the call.
+        unsafe {
+            let name = wide(queue);
+            let mut h = PRINTER_HANDLE {
+                Value: std::ptr::null_mut(),
+            };
+            if OpenPrinterW(name.as_ptr(), &mut h, std::ptr::null()) == 0 {
+                return fail("nie można otworzyć kolejki", GetLastError());
+            }
+            let (doc, kind) = (wide("PrintHUB diagnostyka"), wide("RAW"));
+            let info = DOC_INFO_1W {
+                pDocName: doc.as_ptr() as *mut u16,
+                pOutputFile: std::ptr::null_mut(),
+                pDatatype: kind.as_ptr() as *mut u16,
+            };
+            if StartDocPrinterW(h, 1, &info) == 0 {
+                let code = GetLastError();
+                ClosePrinter(h);
+                return fail("nie można rozpocząć zadania", code);
+            }
+            let cmd = b"~HI\r\n";
+            let mut written = 0u32;
+            if WritePrinter(h, cmd.as_ptr().cast(), cmd.len() as u32, &mut written) == 0 {
+                let code = GetLastError();
+                EndDocPrinter(h);
+                ClosePrinter(h);
+                return fail("zapis do kolejki nie powiódł się", code);
+            }
+            if !inside {
+                EndDocPrinter(h);
+            }
+            let hv = h.Value as usize;
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let mut buf = vec![0u8; 4096];
+                let mut got = 0u32;
+                let ok = ReadPrinter(
+                    PRINTER_HANDLE {
+                        Value: hv as *mut _,
+                    },
+                    buf.as_mut_ptr().cast(),
+                    4096,
+                    &mut got,
+                );
+                let code = if ok == 0 { GetLastError() } else { 0 };
+                buf.truncate(got as usize);
+                let _ = tx.send((ok != 0, code, buf));
+            });
+            let answer = rx.recv_timeout(std::time::Duration::from_millis(3000));
+            std::thread::spawn(move || {
+                let h = PRINTER_HANDLE {
+                    Value: hv as *mut _,
+                };
+                if inside {
+                    EndDocPrinter(h);
+                }
+                ClosePrinter(h);
+            });
+            let ms = started.elapsed().as_millis() as u64;
+            match answer {
+                Ok((true, _, data)) if !data.is_empty() => serde_json::json!({
+                    "mode":mode,"ms":ms,"bytes":data.len(),"reply":super::printable(&data)}),
+                Ok((true, _, _)) => {
+                    serde_json::json!({"mode":mode,"ms":ms,"error":"pusta odpowiedź"})
+                }
+                Ok((false, code, _)) => serde_json::json!({
+                    "mode":mode,"ms":ms,"error":"ReadPrinter zwrócił błąd","code":code}),
+                Err(_) => serde_json::json!({
+                    "mode":mode,"ms":ms,"error":"brak odpowiedzi w 3 s"}),
+            }
+        }
     }
 
     pub struct Handle {
@@ -700,4 +931,92 @@ fn usb_probe_reports_replies() {
     let bad = probe(r"\\?\usb#vid_0a5f&pid_0166#X1#{28d78fad-5a12-11d1-ae5b-0000f803a8c2}");
     assert_eq!(bad["open"], false);
     assert!(bad["error"].as_str().unwrap().len() > 5);
+}
+
+#[test]
+fn model_names_match_between_device_and_driver() {
+    assert_eq!(
+        model_token("Zebra Technologies  ZTC ZT231-203dpi ZPL").as_deref(),
+        Some("zt231")
+    );
+    assert_eq!(
+        model_token("ZDesigner ZT231-203dpi ZPL (Kopia 1)").as_deref(),
+        Some("zt231")
+    );
+    assert_eq!(
+        model_token("ZDesigner ZQ610 Plus (CPCL)").as_deref(),
+        Some("zq610")
+    );
+    assert_eq!(model_token("Microsoft Print to PDF"), None);
+    assert_eq!(model_token("203dpi ZPL"), None);
+}
+
+#[cfg(test)]
+fn sample_queues() -> Vec<V> {
+    let q = |name: &str, port: &str, driver: &str, bidi: bool| json!({"name":name,"port":port,"driver":driver,"bidi":bidi,"jobs":0});
+    vec![
+        q(
+            "ZT231 (Kopia 1)",
+            "USB015",
+            "ZDesigner ZT231-203dpi ZPL",
+            false,
+        ),
+        q("ZT231 (1)", "USB014", "ZDesigner ZT231-203dpi ZPL", true),
+        q("ZT231", "USB014", "ZDesigner ZT231-203dpi ZPL", true),
+        q(
+            "ZT411",
+            "LAN_192.0.2.11",
+            "ZDesigner ZT411-203dpi ZPL",
+            true,
+        ),
+        q("ZD421", "USB011", "ZDesigner ZD421-203dpi ZPL", true),
+        q("PDF", "PORTPROMPT:", "Microsoft Print To PDF", false),
+    ]
+}
+
+#[test]
+fn spool_candidates_are_usb_zebra_queues_one_per_port() {
+    let all = spool_candidates(&sample_queues(), None);
+    let ports: Vec<&str> = all.iter().map(|c| c.1.as_str()).collect();
+    assert_eq!(
+        ports,
+        ["USB014", "USB011", "USB015"],
+        "two-way queues first, no LAN, no PDF"
+    );
+    let only = spool_candidates(&sample_queues(), Some(&["zt231".to_owned()]));
+    assert_eq!(only.len(), 2);
+    assert!(only.iter().all(|c| c.0.starts_with("ZT231")));
+    assert!(spool_candidates(&sample_queues(), Some(&[])).is_empty());
+}
+
+#[test]
+fn hints_name_the_two_way_queues_when_the_printer_stays_silent() {
+    let silent = json!({
+        "devices":[{"name":"Zebra Technologies  ZTC ZT231-203dpi ZPL"}],
+        "queues": sample_queues(),
+        "probes":[{"open":true,"steps":[{"cmd":"~HI","error":"USB: brak odpowiedzi"}]}],
+        "spool":[]
+    });
+    let h = hints(&silent);
+    let text: Vec<&str> = h.iter().filter_map(|x| x["t"].as_str()).collect();
+    assert!(text
+        .iter()
+        .any(|t| t.contains("dwukierunkow") && t.contains("ZT231 (1)")));
+    assert!(text.iter().any(|t| t.contains("kilka kolejek")));
+    assert!(h.iter().all(|x| x["k"] == "warn"));
+
+    let mut answered = silent.clone();
+    answered["probes"] = json!([{"open":true,"steps":[{"cmd":"~HI","reply":"<STX>ZT231<ETX>"}]}]);
+    assert!(
+        hints(&answered).is_empty(),
+        "no advice when the direct way works"
+    );
+
+    let mut via_queue = silent;
+    via_queue["spool"] = json!([{"queue":"ZT231","tries":[
+        {"mode":"w trakcie zadania","error":"brak odpowiedzi w 3 s"},
+        {"mode":"po zakończeniu zadania","reply":"<STX>ZT231<ETX>"}]}]);
+    assert!(hints(&via_queue)
+        .iter()
+        .any(|x| x["k"] == "ok" && x["t"].as_str().unwrap().contains("po zakończeniu zadania")));
 }

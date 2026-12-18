@@ -2592,7 +2592,7 @@ checksum = "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
 
 [[package]]
 name = "printhub"
-version = "1.13.0"
+version = "1.14.0"
 dependencies = [
  "csv",
  "pbkdf2",
