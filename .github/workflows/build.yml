@@ -1,0 +1,149 @@
+name: PrintHUB
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  version:
+    # One version in four places must agree: Cargo.toml, tauri.conf.json, the changelog and the release tag.
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      app: ${{ steps.v.outputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        shell: bash
+        run: |
+          app=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          conf=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' tauri.conf.json | head -1)
+          [[ "$app" == "$conf" ]] || { echo "::error::Cargo.toml ($app) i tauri.conf.json ($conf) muszą mieć tę samą wersję"; exit 1; }
+          core="${app%%-*}"; pre=""
+          [[ "$app" == *-* ]] && pre="-${app#*-}"
+          IFS=. read -r major minor patch <<< "$core"
+          tag="v${major}.$(printf '%02d' "$((10#$minor))")"
+          [[ "${patch:-0}" == "0" ]] || tag="$tag.$patch"
+          tag="$tag$pre"
+          grep -qE "^## ${tag//./\\.}( |$)" CHANGELOG.md || { echo "::error::CHANGELOG.md nie ma sekcji '## $tag'"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+  interface:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/ui.cjs
+  build:
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      # Optional code signing: add repository secrets SIGN_PFX_BASE64 (the .pfx file in base64) and
+      # SIGN_PFX_PASSWORD. Without them the build is unsigned.
+      SIGN_PFX: ${{ secrets.SIGN_PFX_BASE64 }}
+      SIGN_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          shared-key: printhub-v1
+      - name: Check interface scripts
+        shell: pwsh
+        run: Get-ChildItem ui -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE) { exit 1 } }
+      - run: cargo fmt --check
+      - name: Clippy (correctness and suspicious lints stop the build, the rest are warnings)
+        run: cargo clippy --release --locked --all-targets -- -D clippy::correctness -D clippy::suspicious
+      - run: cargo test --release --locked
+      - name: Verify the public release download without running the installer
+        # Skipped by the test itself while the repository is private or has no release yet.
+        run: cargo test --release --locked github_package -- --ignored --nocapture
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: cargo build --release --locked
+      - name: Sign application
+        if: env.SIGN_PFX != ''
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX))
+          $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          & $tool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $pfx /p $env:SIGN_PASSWORD target/release/printhub.exe
+          if ($LASTEXITCODE) { throw 'Signing failed' }
+          Remove-Item $pfx
+      - name: Package per-user setup
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist
+          Copy-Item target/release/printhub.exe dist/PrintHUB.exe
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { choco install innosetup -y --no-progress }
+          & $compiler "/DAppVer=${{ needs.version.outputs.app }}" setup.iss
+          if ($LASTEXITCODE) { throw 'Inno Setup failed' }
+          if ($env:SIGN_PFX) {
+            $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX))
+            $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+            & $tool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $pfx /p $env:SIGN_PASSWORD dist/PrintHUB-Setup-x64.exe
+            if ($LASTEXITCODE) { throw 'Signing setup failed' }
+            Remove-Item $pfx
+          }
+          Get-ChildItem dist/*.exe | ForEach-Object { "$( (Get-FileHash $_).Hash )  $($_.Name)" } | Set-Content dist/SHA256.txt
+          Copy-Item warehouse.example.csv dist/
+      - name: Install, start and uninstall in disposable Windows runner
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'PrintHUBSmoke'
+          $data = "$env:LOCALAPPDATA\ITHW\PrintHUB\desktop.json"
+          $install = Start-Process ./dist/PrintHUB-Setup-x64.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dest`"" -Wait -PassThru
+          if ($install.ExitCode) { throw "Setup failed $($install.ExitCode)" }
+          $app = Start-Process "$dest\PrintHUB.exe" -PassThru
+          try {
+            for ($i=0; $i -lt 30; $i++) {
+              Start-Sleep 1
+              $app.Refresh()
+              if ($app.HasExited) { throw 'Application exited early' }
+              if (Test-Path $data) { break }
+            }
+            if (!(Test-Path $data)) { throw 'Frontend did not initialize' }
+          } finally {
+            if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+          }
+          $uninstall = Start-Process "$dest\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($uninstall.ExitCode -or (Test-Path "$dest\PrintHUB.exe")) { throw 'Uninstall failed' }
+          if (!(Test-Path $data)) { throw 'Data removed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrintHUB-Windows-x64
+          path: dist/
+  release:
+    # Every push to main that passes becomes a release named after the version in Cargo.toml.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [version, interface, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PrintHUB-Windows-x64
+          path: dist
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            existing=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+            if [[ "$existing" == "$GITHUB_SHA" ]]; then echo "Wydanie $TAG już istnieje dla tego commitu."; exit 0; fi
+            echo "::error::Wydanie $TAG już istnieje dla innego commitu. Podnieś wersję w Cargo.toml i tauri.conf.json i dopisz sekcję w CHANGELOG.md."
+            exit 1
+          fi
+          awk -v t="## $TAG" 'index($0,t)==1 && (length($0)==length(t) || substr($0,length(t)+1,1)==" ") {on=1; next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          [[ -s notes.md ]] || echo "PrintHUB $TAG" > notes.md
+          pre=()
+          case "$TAG" in *-*) pre=(--prerelease);; esac
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "PrintHUB $TAG" --notes-file notes.md "${pre[@]}"

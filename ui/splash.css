@@ -1,0 +1,17 @@
+/* PrintHUB start screen */
+#splash{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;background:radial-gradient(900px 520px at 50% 44%,#2a1803 0,#0a0a0a 64%);color:#f4f4f4;font-family:Inter,"Segoe UI",sans-serif;transition:opacity .45s ease,transform .45s ease;user-select:none}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sp-card{position:relative;width:min(560px,86vw);padding:56px 48px 44px;background:#121212;border:1px solid #2a2a2a;border-radius:22px;box-shadow:0 40px 120px #000c;display:grid;justify-items:center;gap:30px;overflow:hidden;animation:spIn .5s cubic-bezier(.2,.8,.2,1) both}
+#splash .sp-logo{width:min(300px,62vw);height:auto;overflow:visible}
+#splash .lg-paper{animation:spSlide 1.4s cubic-bezier(.2,.8,.2,1) .25s both}
+#splash .sp-steps{width:100%;max-width:380px;display:grid;gap:10px}
+#splash .sp-prog{height:4px;border-radius:4px;background:#242424;overflow:hidden}
+#splash .sp-prog i{display:block;height:100%;width:12%;background:linear-gradient(90deg,#c96f00,#ff8f00,#ffa733);transition:width .5s ease}
+#splash .sp-status{margin:0;font-size:12.5px;color:#9a9a9a;min-height:19px}
+#splash .sp-ver{position:absolute;left:24px;bottom:18px;font:600 10.5px Inter,sans-serif;letter-spacing:2px;color:#555}
+#splash .sp-teeth{position:absolute;left:0;right:0;bottom:0;height:9px;background:repeating-linear-gradient(135deg,transparent 0 6px,#1a1a1a 6px 12px)}
+#splash .sp-skip{position:absolute;right:24px;bottom:22px;background:#161616;color:#ddd;border:1px solid #333;border-radius:8px;padding:8px 13px;font:12px Inter,sans-serif}
+#splash .sp-skip:hover{border-color:#ff8f00;color:#fff}#splash .sp-skip:focus-visible{outline:2px solid #ff8f00;outline-offset:2px}
+@keyframes spSlide{0%{transform:translateY(-100%);clip-path:inset(100% 0 0 0)}100%{transform:translateY(0);clip-path:inset(0 0 0 0)}}
+@keyframes spIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@media(prefers-reduced-motion:reduce){#splash{display:none!important}}
