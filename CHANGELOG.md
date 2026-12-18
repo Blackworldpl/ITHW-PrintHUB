@@ -2,6 +2,19 @@
 
 Każda zmiana w kodzie to nowa wersja. Nagłówek sekcji ma postać `## v1.08 · data` i musi się zgadzać z wersją w `Cargo.toml` (1.8.0 to v1.08). Treść sekcji trafia do opisu wydania na GitHub.
 
+## v1.10 · 2026-12-18
+
+Funkcje znane z Zebra Setup Utilities i Zebra Printer Setup, w jednym programie.
+
+- **Nowe kafelki:** orientacja wydruku (normalna albo odwrócona) w kafelku „Nośnik” oraz „Bluetooth” (włączenie i widoczność). Każde wysłane ustawienie jest odczytywane z drukarki i oznaczane ✓ albo ✗, więc model bez Bluetooth po prostu to zgłosi. Polecenie `^PO` we wklejonym kodzie też jest rozpoznawane.
+- **Asystent jakości druku** (Narzędzia drukarki): drukuje 3, 5 albo 7 etykiet z rosnącym zaczernieniem (napis, czarne pole, cienkie kreski i kod kreskowy). Wybierasz najlepszą, a wartość trafia do kafelka „Jakość druku”. Zaczernienie sprzed testu jest przywracane i sprawdzane odczytem. Test nie zmienia szerokości ani długości etykiety.
+- **Zapis ustawień do pliku** i **wczytanie ich z pliku**: zwykłe linie SGD bez nazwy i sieci, więc plik pasuje do innej drukarki. Wczytanie zaznacza odpowiednie kafelki (ten sam mechanizm co „Wklej kod”).
+- **Konsola** dostała „Otwórz plik…” (wysłanie gotowego pliku ZPL lub SGD do 256 KB, po sprawdzeniu treści w edytorze) i „Zapisz odpowiedź…”.
+- **Akcje drukarki:** lista plików z E: i R: na etykiecie, wstrzymanie i wznowienie druku, anulowanie zadań, tryb diagnostyczny (włącz i wyłącz) oraz restart z wpisaniem słowa potwierdzenia.
+- README: tabela porównania z narzędziami Zebry pokazuje, co jest pokryte, a czego celowo nie ma i dlaczego.
+
+Nie ma tu zmiany języka drukarki, ustawień czujnika i cofania materiału: nie mam potwierdzonych kluczy SGD dla tych ustawień, a zmiana języka odcięłaby PrintHUB od drukarki. Nowe ustawienia nie były sprawdzane na prawdziwej drukarce. Klucze `ezpl.print_orientation`, `bluetooth.enable` i `bluetooth.discoverable` pochodzą z dokumentacji i opisów narzędzi Zebry, a odczyt po zapisie wyłapie model, który ich nie przyjmie.
+
 ## v1.09 · 2026-12-18
 
 Kreator nowej drukarki: od kabla USB do działającej drukarki w sieci.

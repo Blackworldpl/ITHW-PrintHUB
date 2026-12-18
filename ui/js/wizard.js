@@ -111,12 +111,22 @@ const WIZ_TOOLS=[
  ['cfgToolFeed','Wysuń etykietę','Jedna pusta etykieta.'],
  ['cfgToolCal','Kalibruj nośnik','Dopasowanie czujnika do etykiet.'],
  ['cfgToolAll','Pełny odczyt ustawień','Wszystkie ustawienia do przeglądania i kopiowania.'],
- ['cfgToolConsole','Konsola ZPL / SGD','Własne polecenia i odpowiedź drukarki.'],
+ ['cfgToolQuality','Asystent jakości druku','Drukuje serię etykiet z różnym zaczernieniem, wybierasz najlepszą.'],
+ ['cfgToolDir','Drukuj listę plików','Zawartość pamięci E: i R: na etykiecie.'],
+ ['cfgToolSave','Zapisz ustawienia do pliku','Kopia ustawień drukarki do wczytania w innej.'],
+ ['cfgToolLoad','Wczytaj ustawienia z pliku','Zaznacza kafelki według pliku ustawień lub kodu ZPL/SGD.'],
+ ['cfgToolPause','Wstrzymaj druk','Drukarka przestaje drukować do wznowienia.'],
+ ['cfgToolResume','Wznów druk','Kończy wstrzymanie.'],
+ ['cfgToolCancel','Anuluj zadania druku','Kasuje wszystko, co czeka w kolejce drukarki.'],
+ ['cfgToolDiagOn','Tryb diagnostyczny: włącz','Drukarka zamiast etykiet drukuje odebrane dane (kody hex).'],
+ ['cfgToolDiagOff','Tryb diagnostyczny: wyłącz','Powrót do zwykłego drukowania.'],
+ ['cfgToolConsole','Konsola ZPL / SGD','Własne polecenia i odpowiedź drukarki, także z pliku.'],
+ ['cfgToolReboot','Restart drukarki','Uruchamia drukarkę od nowa (z potwierdzeniem).'],
  ['cfgToolNetReset','Przywróć ustawienia sieci','Kasuje adres IP i Wi-Fi (z potwierdzeniem).'],
  ['cfgToolFactory','Przywróć ustawienia fabryczne','Kasuje całą konfigurację (z potwierdzeniem).']
 ];
 function wizAfter(){
- const tools=`<details class="panel wizTools"><summary><h3>Narzędzia drukarki</h3></summary><div class="toolGrid">${WIZ_TOOLS.map(([a,t,h])=>btn(a,`<b>${t}</b><small>${h}</small>`,'profileBtn'+(/Reset|Factory/.test(a)?' dangerBtn':''))).join('')}</div></details>`;
+ const tools=`<details class="panel wizTools"><summary><h3>Narzędzia drukarki</h3></summary><div class="toolGrid">${WIZ_TOOLS.map(([a,t,h])=>btn(a,`<b>${t}</b><small>${h}</small>`,'profileBtn'+(/Reset|Factory|Reboot/.test(a)?' dangerBtn':''))).join('')}</div></details>`;
  const sum=wizState.diag?.ok?wizSummary():'';
  return `${sum}${wizDiagView()}${tools}`
 }
@@ -138,9 +148,24 @@ async function wizTool(a){
   return
  }
  case 'cfgToolConsole':return wizConsole();
+ case 'cfgToolQuality':return wizQuality();
+ case 'cfgToolDir':await wizCmd('^XA^WDE:*.*^XZ^XA^WDR:*.*^XZ');return info('Lista plików wysłana do druku.');
+ case 'cfgToolPause':await wizCmd('~PP');return info('Druk wstrzymany.');
+ case 'cfgToolResume':await wizCmd('~PS');return info('Druk wznowiony.');
+ case 'cfgToolCancel':await wizCmd('~JA');return info('Zadania druku anulowane.');
+ case 'cfgToolDiagOn':await wizCmd('~JD');return info('Tryb diagnostyczny włączony. Pamiętaj, żeby go wyłączyć.');
+ case 'cfgToolDiagOff':await wizCmd('~JE');return info('Tryb diagnostyczny wyłączony.');
+ case 'cfgToolSave':return wizSaveSettings();
+ case 'cfgToolLoad':return wizLoadSettings();
+ case 'cfgToolReboot':return wizDanger('Zrestartować drukarkę?','Drukarka uruchomi się od nowa. Trwa to około minuty. Zadania druku, które czekają w kolejce, zostaną utracone, a drukarka po USB na chwilę zniknie z listy.','~JR','RESTART');
  case 'cfgToolNetReset':return wizDanger('Przywrócić ustawienia sieci?','Adres IP, maska, brama i Wi-Fi wrócą do domyślnych (DHCP). Drukarka może zniknąć z sieci, a ta karta zostanie połączona tylko po USB.','^XA^JUN^XZ','SIEĆ');
  case 'cfgToolFactory':return wizDanger('Przywrócić ustawienia fabryczne?','Cała konfiguracja drukarki (nośnik, jakość, sieć, nazwa) wróci do ustawień fabrycznych. Tego nie da się cofnąć, chyba że masz zapisany szablon lub wydruk konfiguracji.','^XA^JUF^XZ','RESET');
  }
+}
+// One console command to the printer (no confirmation: only harmless commands go through here).
+async function wizCmd(text){
+ await wizRun('console',{text});
+ logSetup(wizSource(),'Polecenie',text)
 }
 function wizDanger(title,text,cmd,word){
  dialog(title,`<p class="danger">${esc(text)}</p><p>${esc(cfg.device.model)} · SN ${esc(cfg.device.serial||'—')} · ${cfg.source.kind==='usb'?'USB':esc(cfg.source.ip)}</p><label>Aby potwierdzić, wpisz <b>${word}</b><input id="wizConfirm" autocomplete="off"></label>`,async()=>{
@@ -152,12 +177,69 @@ function wizDanger(title,text,cmd,word){
  },'Wykonaj',true)
 }
 function wizConsole(){
- dialog('Konsola drukarki',`<p class="muted">Polecenia idą prosto do tej drukarki (${cfg.source.kind==='usb'?'USB':esc(cfg.source.ip)}), bez kopii zapasowej i bez sprawdzania. Przykłady: <code>~HS</code>, <code>! U1 getvar "device.unique_id"</code>.</p><textarea id="wizCmd" rows="5" spellcheck="false" placeholder='~HI'></textarea><pre id="wizOut" class="rawCode tall"></pre>`,async()=>{
+ dialog('Konsola drukarki',`<p class="muted">Polecenia idą prosto do tej drukarki (${cfg.source.kind==='usb'?'USB':esc(cfg.source.ip)}), bez kopii zapasowej i bez sprawdzania. Przykłady: <code>~HS</code>, <code>! U1 getvar "device.unique_id"</code>.</p><textarea id="wizCmd" rows="5" spellcheck="false" placeholder='~HI'></textarea><div class="row"><button type="button" class="flat" id="wizOpen">Otwórz plik…</button><button type="button" class="flat" id="wizSaveOut">Zapisz odpowiedź…</button></div><pre id="wizOut" class="rawCode tall"></pre>`,async()=>{
   const text=$('wizCmd').value.trim();if(!text)throw Error('Wpisz polecenie.');
   if(/\^JU[FNRA]|~JR|\^XA\^SS|device\.restore_defaults|factory/i.test(text))throw Error('Do resetów użyj przycisków w „Narzędziach drukarki”. Mają potwierdzenie.');
   const r=await guarded(()=>execute({op:'console',printer:wizSource(),network:{...db.network},text}));
   $('wizOut').textContent=String(r.response||'(drukarka nic nie odpowiedziała)');return false
  },'Wyślij');
+ // Open Communication with Printer: send a ready ZPL/SGD file, keep the reply.
+ $('wizOpen').onclick=()=>{const el=$('file');el.value='';el.accept='.zpl,.prn,.txt,.sgd';el.onchange=async()=>{try{
+  const f=el.files[0];if(!f)return;if(f.size>WIZ_FILE_MAX)throw Error('Plik jest za duży (najwyżej 256 KB).');
+  $('wizCmd').value=await readText(f);info('Wczytano '+f.name+'. Sprawdź treść i kliknij „Wyślij”.')
+ }catch(e){fail(e)}};el.click()};
+ $('wizSaveOut').onclick=()=>{const t=$('wizOut').textContent;if(!t)return fail(Error('Najpierw wyślij polecenie.'));download('PrintHUB-odpowiedz-'+new Date().toISOString().slice(0,10)+'.txt',t)};
+}
+const WIZ_FILE_MAX=262144;
+// ---- settings file (ZSU "save settings to a file", Printer Setup "capture settings") -------------
+// Plain SGD lines, so the file also works when pasted into any other tool. Name and network are left out.
+async function wizSaveSettings(){
+ const r=await wizRun('snapshot');
+ const keys=Object.keys(r.values||{}).filter(k=>k!=='device.friendly_name');
+ if(!keys.length)throw Error('Drukarka nie zwróciła żadnych ustawień.');
+ const text=keys.map(k=>`! U1 setvar "${k}" "${String(r.values[k]).replace(/"/g,'')}"`).join('\r\n')+'\r\n';
+ download(`PrintHUB-ustawienia-${(r.model||'drukarka').replace(/[^\w-]+/g,'_')}-${new Date().toISOString().slice(0,10)}.txt`,text);
+ info('Zapisano '+keys.length+' ustawień. Bez nazwy i sieci, więc plik pasuje do innej drukarki.')
+}
+function wizLoadSettings(){
+ const el=$('file');el.value='';el.accept='.txt,.zpl,.sgd,.prn';
+ el.onchange=async()=>{try{
+  const f=el.files[0];if(!f)return;if(f.size>WIZ_FILE_MAX)throw Error('Plik jest za duży (najwyżej 256 KB).');
+  const r=await applyCode(await readText(f));render();
+  info('Rozpoznano ustawień: '+r.found+(cfg.unknown.length?' · bez kafelka: '+cfg.unknown.length:'')+'. Sprawdź kafelki i wyślij.')
+ }catch(e){fail(e)}};el.click()
+}
+// ---- print quality assistant (Printer Setup "Print Quality Assistant") ---------------------------
+function qualityLevels(cur,n,step){
+ const out=[];
+ for(let i=0;i<n;i++){const l=Math.max(0,Math.min(30,Math.round(cur+step*(i-(n-1)/2))));if(!out.includes(l))out.push(l)}
+ return out
+}
+// Default ^BY height stays untouched on purpose; ~SD is only a per-label setting, the original is restored at the end.
+function qualityZpl(levels,orig){
+ const sd=v=>String(v).padStart(2,'0');
+ const one=l=>`~SD${sd(l)}^XA^FO30,18^A0N,34,34^FDZACZERNIENIE ${l}^FS^FO30,66^GB260,36,36^FS^FO300,66^GB6,36,6^FS^FO320,66^GB6,36,6^FS^FO340,66^GB6,36,6^FS^FO30,118^BY2,3,10^BCN,46,N,N,N^FDPH${l}^FS^XZ`;
+ return levels.map(one).join('')+`~SD${sd(orig)}`
+}
+function wizQuality(){
+ dialog('Asystent jakości druku',`<p class="muted">Drukarka wydrukuje serię etykiet z rosnącym zaczernieniem: napis, czarne pole, cienkie kreski i kod kreskowy. Wybierz tę, na której kod jest ostry, a czerń nie zlewa się w plamę. Zaczernienie sprzed testu zostanie przywrócone.</p>
+ <div class="grid"><label>Liczba etykiet<select id="qN">${[3,5,7].map(n=>option(String(n),String(n),'5')).join('')}</select></label><label>Różnica między etykietami<select id="qStep">${[1,2,3,4].map(n=>option(String(n),'co '+n,'2')).join('')}</select></label></div>`,async()=>{
+  const n=+$('qN').value,step=+$('qStep').value;
+  const snap=await guarded(()=>wizRun('snapshot'));
+  const cur=parseFloat(snap.values?.['print.tone_zpl']);
+  if(!Number.isFinite(cur))throw Error('Nie udało się odczytać obecnego zaczernienia z drukarki.');
+  const orig=Math.round(cur),levels=qualityLevels(cur,n,step);
+  await guarded(()=>wizRun('console',{text:qualityZpl(levels,orig)}));
+  logSetup(wizSource(),'Test jakości','zaczernienie '+levels.join(', '));
+  const after=await guarded(()=>wizRun('snapshot')).catch(()=>null);
+  const back=after?parseFloat(after.values?.['print.tone_zpl']):NaN;
+  const warn=Number.isFinite(back)&&Math.round(back)!==orig?`<p class="danger">Uwaga: zaczernienie przed testem było ${esc(cur)}, a drukarka zgłasza teraz ${esc(back)}. Popraw je w kafelku „Jakość druku”.</p>`:'';
+  dialog('Które zaczernienie wygląda najlepiej?',`<p>Wydrukowano ${levels.length} etykiet: ${levels.join(', ')}. Wybierz numer z najlepszej etykiety.</p>${warn}<label>Zaczernienie<select id="qBest">${levels.map(l=>option(String(l),String(l)+(l===orig?' (dotychczasowe)':''),String(orig))).join('')}</select></label><p class="muted">Wartość trafi do kafelka „Jakość druku”. Zostanie wysłana do drukarki dopiero po kliknięciu „Wyślij konfigurację”.</p>`,async()=>{
+   cfg.v['print.tone_zpl']=$('qBest').value;cfg.on.quality=true;cfg.checks=cfg.result=null;render();
+   info('Ustawiono zaczernienie '+cfg.v['print.tone_zpl']+' w kafelku „Jakość druku”.')
+  },'Użyj w kafelku');
+  return false
+ },'Drukuj test');
 }
 // ---- send with address pre-check ---------------------------------------------------------------
 async function wizSend(){

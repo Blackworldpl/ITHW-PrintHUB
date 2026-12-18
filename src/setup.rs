@@ -8,7 +8,7 @@ use regex::Regex;
 use serde_json::{json, Map, Value as V};
 
 /// Settings the tiles can change. Anything else goes through "raw" lines.
-pub const KEYS: [&str; 13] = [
+pub const KEYS: [&str; 16] = [
     "device.friendly_name",
     "ezpl.media_type",
     "ezpl.print_method",
@@ -22,6 +22,9 @@ pub const KEYS: [&str; 13] = [
     "media.printmode",
     "ezpl.power_up_action",
     "ezpl.head_close_action",
+    "ezpl.print_orientation",
+    "bluetooth.enable",
+    "bluetooth.discoverable",
 ];
 const ACTIONS: [&str; 5] = ["calibrate", "feed", "length", "no motion", "short cal"];
 /// media.printmode takes one letter; firmware may answer with the word.
@@ -70,6 +73,16 @@ pub fn value(key: &str, raw: &str) -> R<String> {
                 .map(|a| a.to_string())
                 .ok_or_else(|| "Nieznana akcja".into())
         }
+        "ezpl.print_orientation" => match text.to_ascii_lowercase().as_str() {
+            "normal" | "n" => Ok("normal".into()),
+            "inverted" | "i" => Ok("inverted".into()),
+            _ => Err("Orientacja: normalna albo odwrócona".into()),
+        },
+        "bluetooth.enable" | "bluetooth.discoverable" => match text.to_ascii_lowercase().as_str() {
+            "on" | "yes" | "1" => Ok("on".into()),
+            "off" | "no" | "0" => Ok("off".into()),
+            _ => Err("Wybierz włączone albo wyłączone".into()),
+        },
         k if KEYS.contains(&k) => check(k, &json!(text)),
         _ => Err(format!("Nieobsługiwane ustawienie {key}")),
     }
@@ -449,6 +462,11 @@ pub fn parse_config(text: &str) -> R<V> {
                 "PW" => Some(("ezpl.print_width", first.into())),
                 "LL" => Some(("zpl.label_length", first.into())),
                 "SD" if c.starts_with('~') => Some(("print.tone_zpl", first.into())),
+                "PO" => match first.to_ascii_uppercase().as_str() {
+                    "N" => Some(("ezpl.print_orientation", "normal".into())),
+                    "I" => Some(("ezpl.print_orientation", "inverted".into())),
+                    _ => None,
+                },
                 "PR" => {
                     let speed = match first.to_ascii_uppercase().as_str() {
                         "A" => "2".to_owned(),
@@ -556,7 +574,7 @@ fn parses_pasted_code() {
          ! U1 setvar \"internal_wired.ip.protocol\" \"permanent\"\n\
          ! U1 setvar \"internal_wired.ip.addr\" \"10.20.0.50\"\n\
          ! U1 setvar \"wlan.essid\" \"ITHW\"\n\
-         ! U1 setvar \"bluetooth.enable\" \"off\"\n\
+         ! U1 setvar \"bluetooth.le.controller_mode\" \"both\"\n\
          ^XA^FO50,50^A0N,40,40^FDTEST^FS^XZ",
     )
     .unwrap();
@@ -582,7 +600,7 @@ fn parses_pasted_code() {
         .any(|u| u.as_str().unwrap().contains("bluetooth")));
     assert!(unknown.iter().any(|u| u == "^FDTEST"));
     let raw = r["raw"].as_str().unwrap();
-    assert!(raw.starts_with("! U1 setvar \"bluetooth.enable\" \"off\""));
+    assert!(raw.starts_with("! U1 setvar \"bluetooth.le.controller_mode\" \"both\""));
     assert!(raw.ends_with("^XA^FO50,50^A0N,40,40^FDTEST^FS^XZ"));
     assert!(parse_config("hello").is_err());
 }
@@ -689,4 +707,22 @@ fn configures_over_usb_and_reports_each_item() {
         json!({"op":"configure","printer":printer,"network":{"readTimeoutMs":500},"config":{}}),
     );
     assert!(nothing.unwrap_err().contains("Nic nie wybrano"));
+}
+
+#[test]
+fn orientation_and_bluetooth_settings() {
+    assert_eq!(
+        value("ezpl.print_orientation", "Inverted").unwrap(),
+        "inverted"
+    );
+    assert_eq!(value("ezpl.print_orientation", "N").unwrap(), "normal");
+    assert!(value("ezpl.print_orientation", "sideways").is_err());
+    assert_eq!(value("bluetooth.enable", "YES").unwrap(), "on");
+    assert_eq!(value("bluetooth.discoverable", "off").unwrap(), "off");
+    assert!(value("bluetooth.enable", "maybe").is_err());
+    assert!(same("bluetooth.enable", "on", "ON"));
+    assert!(same("ezpl.print_orientation", "inverted", "inverted"));
+    let r = parse_config("^XA^POI^XZ\n! U1 setvar \"bluetooth.enable\" \"off\"\n").unwrap();
+    assert_eq!(r["settings"]["ezpl.print_orientation"], "inverted");
+    assert_eq!(r["settings"]["bluetooth.enable"], "off");
 }

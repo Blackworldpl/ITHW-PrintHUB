@@ -48,17 +48,24 @@ Zebra Setup Utilities (Windows), Nucleus Connector (aplikacja mobilna) i Zebra N
 
 | Funkcja | PrintHUB |
 | --- | --- |
-| Kreator konfiguracji (nośnik, szybkość, zaczernienie, tryb) | tak, kafelki i gotowe konfiguracje |
+| Kreator konfiguracji (nośnik, szybkość, zaczernienie, tryb, orientacja) | tak, kafelki i gotowe konfiguracje |
+| Asystent jakości druku (seria etykiet z różnym zaczernieniem) | tak, z przywróceniem poprzedniego ustawienia |
+| Zapis ustawień do pliku i wysłanie pliku do drukarki | tak, plik ustawień (zwykłe linie SGD) i wczytanie go na kafelki |
+| Akcje drukarki: lista plików, wstrzymanie i wznowienie, anulowanie zadań, tryb diagnostyczny, restart | tak, w „Narzędziach drukarki” |
 | Sieć: DHCP, adres stały, Wi-Fi WPA2 | tak, z odczytem i sprawdzeniem |
 | Kalibracja nośnika, pomiar długości | tak |
-| Konsola poleceń (Open Communication with Printer) | tak, ZPL i SGD, USB i sieć |
+| Konsola poleceń (Open Communication with Printer) | tak, ZPL i SGD, USB i sieć, z otwieraniem pliku i zapisem odpowiedzi |
 | Wydruk konfiguracji i konfiguracji sieci | tak |
 | Kopia i przywracanie ustawień, szablony | tak, z historią i eksportem |
 | Diagnostyka połączenia i USB | tak |
 | Pliki w pamięci drukarki (grafiki, czcionki) | tak |
 | Zarządzanie setkami drukarek naraz | tak (Flota, Na żywo, Serwis) |
 | Aktualizacja firmware drukarki | nie, tylko kontrola wersji we flocie |
-| Bluetooth i RFID | nie |
+| Bluetooth: włączenie i widoczność | tak, kafelek (tylko modele z Bluetooth, inne zgłaszają to w wyniku) |
+| Parowanie Bluetooth, BLE, RFID | nie |
+| Zmiana języka drukarki (ZPL, EPL, APL) | nie, PrintHUB wymaga ZPL, więc przełączenie zepsułoby samo połączenie |
+| Ustawienia czujnika, cofanie materiału, blokada panelu | nie (brak pewnych kluczy SGD, nie zgadujemy) |
+| Zarządzanie profilami, certyfikatami i użytkownikami na serwerze (Printer Profile Manager Enterprise) | nie, PrintHUB działa bez serwera. Szablony i flota pokrywają kopiowanie ustawień |
 | Rejestracja w chmurze Zebra Nucleus | nie (wymaga konta Zebra) |
 | Instalacja sterownika Windows | nie jest potrzebna, PrintHUB drukuje bezpośrednio |
 

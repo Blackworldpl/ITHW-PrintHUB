@@ -17,15 +17,19 @@ const CF={
  'ezpl.tear_off':{label:'Odrywanie (pkt)',num:[-120,120]},
  'media.printmode':{label:'Tryb pracy',opts:[['T','Odrywanie'],['P','Odklejanie'],['R','Nawijanie'],['C','Obcinacz'],['D','Obcinacz z opóźnieniem'],['A','Aplikator'],['K','Kiosk']]},
  'ezpl.power_up_action':{label:'Po włączeniu',opts:ACTIONS_OPTS},
- 'ezpl.head_close_action':{label:'Po zamknięciu głowicy',opts:ACTIONS_OPTS}
+ 'ezpl.head_close_action':{label:'Po zamknięciu głowicy',opts:ACTIONS_OPTS},
+ 'ezpl.print_orientation':{label:'Orientacja wydruku',opts:[['normal','Normalna'],['inverted','Odwrócona (góra etykiety wychodzi pierwsza)']]},
+ 'bluetooth.enable':{label:'Bluetooth',opts:[['on','Włączony'],['off','Wyłączony']]},
+ 'bluetooth.discoverable':{label:'Widoczność Bluetooth',opts:[['on','Widoczna dla innych urządzeń'],['off','Ukryta']]}
 };
 const TILES=[
  {id:'name',title:'Nazwa',hint:'Nazwa zapisana w drukarce (bez polskich znaków). Pojawia się na wydruku konfiguracji i w skanie sieci.',keys:['device.friendly_name']},
  {id:'wired',title:'Sieć przewodowa',hint:'DHCP albo stały adres IPv4. Nowy adres zaczyna działać po restarcie drukarki.',net:'internal_wired'},
  {id:'wifi',title:'Wi-Fi',hint:'WPA2-PSK. Hasło nie jest nigdzie zapisywane: do drukarki trafia tylko wyliczony z niego klucz.',net:'wlan'},
- {id:'media',title:'Nośnik',hint:'Rodzaj etykiet, metoda druku i format. Puste pole zostaje bez zmian.',keys:['ezpl.media_type','ezpl.print_method','ezpl.print_width','zpl.label_length']},
+ {id:'media',title:'Nośnik',hint:'Rodzaj etykiet, metoda druku i format. Puste pole zostaje bez zmian.',keys:['ezpl.media_type','ezpl.print_method','ezpl.print_width','zpl.label_length','ezpl.print_orientation']},
  {id:'quality',title:'Jakość druku',hint:'Zaczernienie, prędkość i przesunięcia.',keys:['print.tone_zpl','media.speed','zpl.left_position','zpl.label_top','ezpl.tear_off']},
  {id:'mode',title:'Tryb pracy',hint:'Odrywanie, odklejanie, obcinacz oraz co drukarka robi po włączeniu i zamknięciu głowicy.',keys:['media.printmode','ezpl.power_up_action','ezpl.head_close_action']},
+ {id:'bluetooth',title:'Bluetooth',hint:'Tylko modele z Bluetooth (np. ZD z modułem, ZQ, QLn). Na pozostałych drukarka zgłosi to w wyniku.',keys:['bluetooth.enable','bluetooth.discoverable']},
  {id:'clock',title:'Zegar',hint:'Data i godzina z tego komputera. Drukarki bez zegara zgłoszą to w wyniku.'},
  {id:'after',title:'Po zapisie',hint:'Kolejne kroki po wysłaniu konfiguracji.'}
 ];
@@ -210,14 +214,19 @@ async function testSheet(p){
 }
 function pasteCode(){
  dialog('Wklej kod konfiguracji',`<p class="muted">Wklej polecenia ZPL (np. ^MNY^PW812~SD20) lub SGD (! U1 setvar …). Program rozpozna znane ustawienia i zaznaczy je na kafelkach. Resztę pokaże osobno.</p><textarea id="cfgCode" rows="12" spellcheck="false" placeholder="^XA^MNY^MTT^PW812^LL406~SD22^PR4^XZ"></textarea>`,async()=>{
-  const r=await call('parse_config',{text:$('cfgCode').value});
-  for(const [k,v] of Object.entries(r.settings||{}))cfg.v[k]=CF[k]?.mm?mmOf(k,v):v;
-  for(const t of TILES)if(t.keys?.some(k=>k in (r.settings||{})))cfg.on[t.id]=true;
-  if(r.wired){cfg.net.internal_wired={...cfg.net.internal_wired,...r.wired,protocol:r.wired.protocol==='permanent'||r.wired.addr?'permanent':'dhcp'};cfg.on.wired=true}
-  if(r.wifi){cfg.net.wlan={...cfg.net.wlan,...r.wifi,protocol:r.wifi.protocol==='permanent'?'permanent':'dhcp'};cfg.on.wifi=true}
-  cfg.raw=r.raw||'';cfg.unknown=r.unknown||[];cfg.sendRaw=false;cfg.checks=cfg.result=null;
+  const r=await applyCode($('cfgCode').value);
   render();info('Rozpoznano ustawień: '+r.found+(cfg.unknown.length?' · bez kafelka: '+cfg.unknown.length:''))
  },'Rozpoznaj')
+}
+// Turns pasted code or a settings file into ticked tiles; shared by "Wklej kod" and "Wczytaj ustawienia z pliku".
+async function applyCode(text){
+ const r=await call('parse_config',{text});
+ for(const [k,v] of Object.entries(r.settings||{}))cfg.v[k]=CF[k]?.mm?mmOf(k,v):v;
+ for(const t of TILES)if(t.keys?.some(k=>k in (r.settings||{})))cfg.on[t.id]=true;
+ if(r.wired){cfg.net.internal_wired={...cfg.net.internal_wired,...r.wired,protocol:r.wired.protocol==='permanent'||r.wired.addr?'permanent':'dhcp'};cfg.on.wired=true}
+ if(r.wifi){cfg.net.wlan={...cfg.net.wlan,...r.wifi,protocol:r.wifi.protocol==='permanent'?'permanent':'dhcp'};cfg.on.wifi=true}
+ cfg.raw=r.raw||'';cfg.unknown=r.unknown||[];cfg.sendRaw=false;cfg.checks=cfg.result=null;
+ return r
 }
 function copyFromNetwork(){
  const ps=printers().filter(p=>cfg.source.kind!=='net'||p.id!==cfg.source.id);

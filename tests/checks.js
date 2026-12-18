@@ -249,6 +249,55 @@ try{
  check($('err').textContent.includes('Narzędziach drukarki'),'Console refuses reset commands');
  $('wizCmd').value='~HS';$('modal').querySelector('[type=submit]').click();await new Promise(r=>setTimeout(r,60));
  check($('wizOut').textContent==='OK:~HS','Console shows the printer reply');await action('close');
+ // v1.10: tiles for orientation and Bluetooth, print quality assistant, printer actions, settings file, console files.
+ {
+  const sent=()=>window.invoked.filter(c=>c[1]?.request?.op==='console').map(c=>c[1].request.text);
+  const tick=(ms=80)=>new Promise(r=>setTimeout(r,ms));
+  delete window.netMock;
+  cfg.on.media=true;cfg.on.bluetooth=true;cfg.v['ezpl.print_orientation']='inverted';cfg.v['bluetooth.enable']='off';render();
+  check($('content').querySelector('[data-k="ezpl.print_orientation"]')&&$('content').querySelector('[data-k="bluetooth.discoverable"]'),'Orientation and Bluetooth fields are on the tiles');
+  const keepAdd=cfg.after.add;cfg.after.add=false;
+  window.invoked.length=0;await action('cfgSend');await tick(60);$('modal').querySelector('[type=submit]').click();await tick(150);
+  const conf=window.invoked.find(c=>c[1]?.request?.op==='configure')?.[1].request.config.settings||{};
+  check(conf['ezpl.print_orientation']==='inverted'&&conf['bluetooth.enable']==='off','Orientation and Bluetooth go into the configuration');
+  cfg.after.add=keepAdd;cfg.on.bluetooth=false;cfg.on.media=false;cfg.checks=cfg.result=null;
+  // Print quality assistant: levels around the current darkness, nothing but ~SD changed, original restored.
+  check(JSON.stringify(qualityLevels(10,5,2))==='[6,8,10,12,14]'&&JSON.stringify(qualityLevels(1,5,3))==='[0,1,4,7]','Darkness levels are centred and clamped');
+  window.invoked.length=0;await action('cfgToolQuality');check($('modal').open&&$('modal').textContent.includes('Liczba etykiet'),'Quality assistant opens');
+  $('modal').querySelector('[type=submit]').click();await tick(150);
+  const q=sent().find(t=>/ZACZERNIENIE/.test(t))||'';
+  check(q.includes('~SD06')&&q.includes('~SD14')&&q.endsWith('~SD10')&&!/\^PW|\^LL|\^BY\d+,\d+,(?!10\b)\d+/.test(q),'Ladder prints five darkness levels and restores the original');
+  check($('modal').textContent.includes('Które zaczernienie wygląda najlepiej'),'Assistant asks which label is best');
+  $('qBest').value='12';$('modal').querySelector('[type=submit]').click();await tick();
+  check(cfg.v['print.tone_zpl']==='12'&&cfg.on.quality,'Chosen darkness lands in the quality tile');
+  cfg.on.quality=false;
+  // Printer actions.
+  window.invoked.length=0;
+  for(const a of ['cfgToolPause','cfgToolResume','cfgToolCancel','cfgToolDiagOn','cfgToolDiagOff','cfgToolDir'])await action(a);
+  const out=sent();
+  check(['~PP','~PS','~JA','~JD','~JE'].every(c=>out.includes(c))&&out.some(t=>t.includes('^WDE:*.*')&&t.includes('^WDR:*.*')),'Pause, resume, cancel, diagnostics and directory list send their commands');
+  window.invoked.length=0;await action('cfgToolReboot');check($('modal').open&&$('modal').textContent.includes('RESTART'),'Restart asks for a typed word');
+  $('wizConfirm').value='nie';$('modal').querySelector('[type=submit]').click();await tick();
+  check(!sent().includes('~JR'),'Wrong word does not restart');
+  $('wizConfirm').value='restart';$('modal').querySelector('[type=submit]').click();await tick(150);
+  check(sent().includes('~JR'),'Confirmed restart sends ~JR');
+  // Settings file: save as plain SGD lines, load back into tiles.
+  const saved=[],realDownload=download;download=(n,d)=>saved.push([n,d]);
+  await action('cfgToolSave');
+  check(saved[0]?.[0].startsWith('PrintHUB-ustawienia-')&&saved[0][1].includes('! U1 setvar "print.tone_zpl" "10"')&&!saved[0][1].includes('friendly_name'),'Settings file is plain SGD without the printer name');
+  const wired0={on:cfg.on.wired,net:{...cfg.net.internal_wired}};
+  const file=new File(['^XA^MNY^PW812^XZ'],'a.txt');
+  wizLoadSettings();Object.defineProperty($('file'),'files',{value:[file],configurable:true});await $('file').onchange();await tick();
+  check(cfg.on.media&&cfg.on.quality&&$('content').textContent.includes('Rozpoznano')||cfg.on.media&&cfg.on.quality,'Settings file ticks the matching tiles');
+  cfg.on.media=cfg.on.quality=false;cfg.on.wired=wired0.on;cfg.net.internal_wired=wired0.net;cfg.raw='';cfg.unknown=[];render();
+  // Console: open a file into the editor, save the reply.
+  await action('cfgToolConsole');
+  $('wizOpen').click();Object.defineProperty($('file'),'files',{value:[new File(['~HS'],'cmd.zpl')],configurable:true});await $('file').onchange();await tick();
+  check($('wizCmd').value==='~HS','Console opens a command file');
+  $('modal').querySelector('[type=submit]').click();await tick();$('wizSaveOut').click();
+  check(saved.at(-1)?.[0].startsWith('PrintHUB-odpowiedz-')&&saved.at(-1)[1]==='OK:~HS','Console saves the reply to a file');
+  download=realDownload;await action('close');
+ }
  delete window.netMock;
  cfg.net.internal_wired.addr='10.20.0.61';await action('cfgSend');$('modal').querySelector('[type=submit]').click();await new Promise(r=>setTimeout(r,100));
  check(printers().length===521&&printers()[0].ip==='10.20.0.61'&&printers()[0].serial==='D4J9'&&db.history[0].action==='Konfiguracja drukarki','Configured printer added');
