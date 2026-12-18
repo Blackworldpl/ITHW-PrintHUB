@@ -2,6 +2,17 @@
 
 Każda zmiana w kodzie to nowa wersja. Nagłówek sekcji ma postać `## v1.08 · data` i musi się zgadzać z wersją w `Cargo.toml` (1.8.0 to v1.08). Treść sekcji trafia do opisu wydania na GitHub.
 
+## v1.12 · 2026-12-18
+
+Kopie konfiguracji, wykrywanie zmian i wymiana drukarki.
+
+- **Kopia konfiguracji** (karta drukarki → „Kopia konfiguracji i zmiany”): program zapisuje ustawienia nośnika, jakości, trybu pracy i sieci drukarki. Nie zawiera haseł ani kluczy.
+- **Sprawdź zmiany:** porównanie drukarki z jej kopią. Pokazuje tylko prawdziwe różnice (10 i 10.0 to to samo), zmianę firmware i inny numer seryjny, czyli wymienioną drukarkę. „Przywróć wartości z kopii” cofa zmiany po potwierdzeniu i sprawdza je odczytem. Ustawienia sieci przywracasz osobno w „Wszystkie ustawienia”.
+- **Wymiana drukarki:** po awarii podłączasz nową drukarkę kablem USB, a kreator „Nowa drukarka” wpisuje ustawienia z kopii (przeliczone na rozdzielczość nowej drukarki), nazwę i ten sam adres IP. Po udanym teście wpis w ewidencji dostaje numer seryjny i model nowej drukarki, a nazwa, grupa, notatki i historia zostają. Dopisuje się notatka o wymianie.
+- **Kontrola zmian w flocie** (strona Flota): ręczne „Sprawdź teraz” dla wszystkich drukarek z kopią, „Zapisz kopie wszystkich” oraz automatyczna kontrola co 6, 12 albo 24 godziny przy otwartej aplikacji. Gdy coś się zmieniło, program gra dźwięk i pokazuje powiadomienie Windows.
+
+Nic z tego nie było sprawdzane na prawdziwej drukarce. Kopia obejmuje klucze, które program zna z kreatora (16 ustawień i adresy sieciowe), a nie pełną listę `allcv`. Pełny edytor ustawień służy do zmian ręcznych.
+
 ## v1.11 · 2026-12-18
 
 Podgląd i edycja wszystkich ustawień drukarki oraz jedno hasło administratora.

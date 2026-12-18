@@ -264,7 +264,7 @@ function wizCard(){
 }
 function wizSummary(){
  const d=cfg.device,g=wizState.diag,inv=printers().find(p=>p.ip===g.ip);
- return `<div class="panel stack doneBox"><div class="split"><div><h2>✓ Drukarka gotowa</h2><p>${esc(d.model)} · SN ${esc(d.serial||'—')} · ${esc(g.ip)} · ${esc(g.status||'')}</p></div>${inv?`<span class="badge ok">W ewidencji: ${esc(inv.name||inv.ip)}</span>`:`<span class="badge">Nie ma jej w ewidencji</span>`}</div><div class="row wizRow">${inv?'':btn('cfgAddFound','Dodaj do ewidencji','primary')}${btn('cfgSheet','Drukuj arkusz testowy','flat')}${btn('cfgCardCopy','Kopiuj kartę konfiguracji','flat')}${btn('cfgNext','Konfiguruj następną drukarkę','flat')}</div></div>`
+ return `<div class="panel stack doneBox"><div class="split"><div><h2>✓ Drukarka gotowa</h2><p>${esc(d.model)} · SN ${esc(d.serial||'—')} · ${esc(g.ip)} · ${esc(g.status||'')}</p></div>${cfg.replace?`<span class="badge">Wymiana: ${esc(printer(cfg.replace.id)?.name||'drukarka')}</span>`:inv?`<span class="badge ok">W ewidencji: ${esc(inv.name||inv.ip)}</span>`:`<span class="badge">Nie ma jej w ewidencji</span>`}</div><div class="row wizRow">${cfg.replace?btn('cfgReplaceDone','Zastąp starą drukarkę w ewidencji','primary'):inv?'':btn('cfgAddFound','Dodaj do ewidencji','primary')}${btn('cfgSheet','Drukuj arkusz testowy','flat')}${btn('cfgCardCopy','Kopiuj kartę konfiguracji','flat')}${btn('cfgNext','Konfiguruj następną drukarkę','flat')}</div></div>`
 }
 async function wizAddFound(){
  const g=wizState.diag,d=cfg.device;
@@ -273,7 +273,7 @@ async function wizAddFound(){
  db.printers=[entry,...printers()];await save();render();info('Dodano do ewidencji: '+entry.name)
 }
 function wizReset(){
- cfg.source=cfg.device=cfg.result=cfg.checks=null;cfg.on={};cfg.v={};cfg.raw='';cfg.unknown=[];cfg.pass='';cfg.error='';
+ cfg.source=cfg.device=cfg.result=cfg.checks=null;cfg.replace=null;cfg.on={};cfg.v={};cfg.raw='';cfg.unknown=[];cfg.pass='';cfg.error='';
  cfg.net={internal_wired:{protocol:'dhcp'},wlan:{protocol:'dhcp',essid:''}};
  wizState.diag=null;wizState.ip='';render();refreshUsb(true)
 }
@@ -287,6 +287,7 @@ async function wizAction(a,id){
  case 'cfgAddFound':return wizAddFound();
  case 'cfgSheet':return testSheet(wizSource()).then(()=>info('Arkusz testowy wysłany do druku.'));
  case 'cfgCardCopy':return copyText(wizCard(),'Skopiowano kartę konfiguracji');
+ case 'cfgReplaceDone':return blFinishReplace();
  case 'cfgNext':return wizReset();
  default:if(/^cfgTool|^cfgNetLabel$/.test(a))return wizTool(a)
  }

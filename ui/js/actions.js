@@ -139,6 +139,9 @@ async function action(a,id){
  case 'serviceCSV':{const rows=diagnoses().filter(x=>x.r).map(x=>reportData(x.r));if(rows.length)return csv('PrintHUB-serwis.csv',[rows[0].map(x=>x[0]),...rows.map(row=>row.map(x=>x[1]))]);return}
  case 'report':case 'reportTXT':return reportAction(a,id);
  case 'singleService':{const t=makeTab(uniqueName(printer(id).name||printer(id).ip),[id]);t.page=6;tabs.push(t);$('modal').close();switchTab(t);return run('diagnose')}
+ case 'blSave':case 'blCheck':case 'blRestore':case 'blReplace':return blAction(a,id);
+ case 'blFleet':return blFleetRun().then(r=>{if(r?.bad.length)sounds.play('ostrzezenie');info(r.bad.length?'Zmiany w '+r.bad.length+' drukarkach.':'Wszystkie ustawienia zgodne z kopiami.')});
+ case 'blSaveAll':return dialog('Zapisać kopie wszystkich drukarek?',`<p>Program odczyta ustawienia z ${printers().filter(p=>p.ip).length} drukarek i zapisze je jako wzorzec. Poprzednie kopie zostaną zastąpione.</p>`,async()=>{$('modal').close();const r=await blFleetSaveAll();info('Zapisano kopie: '+r.ok+(r.fail?', bez odpowiedzi: '+r.fail:''));render();return false},'Zapisz kopie');
  case 'varsOpen':return varsOpen(printer(id));
  case 'vxSave':return vxSave();
  case 'vxLoadAll':return vxLoad(vx.names);
@@ -223,6 +226,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='query'){search=t.value;rows()}if(t.id==='draft')draft=t.value;if(t.id==='width'||t.id==='height'){custom=[+$('width').value,+$('height').value];clearTimeout(drawLabel.wait);drawLabel.wait=setTimeout(drawLabel,250)}});
 document.addEventListener('change',e=>{let t=e.target;try{
+ if(t.id==='driftHours'){db.drift.hours=+t.value;save().catch(fail);info(+t.value?'Kontrola zmian co '+t.value+' godz.':'Automatyczna kontrola zmian wyłączona');return}
  if(t.id==='autoMin'){db.autoCheckMin=+t.value;save().catch(fail);autoCheck().catch(fail);info(+t.value?'Sprawdzanie co '+t.value+' min':'Automatyczne sprawdzanie wyłączone');return}
  if(t.dataset.fw!==undefined){const v=t.value.trim();if(v)db.firmwareTargets[t.dataset.fw]=v;else delete db.firmwareTargets[t.dataset.fw];save().catch(fail);render();return}
  switch(t.id){

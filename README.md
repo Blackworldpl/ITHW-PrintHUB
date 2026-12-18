@@ -48,6 +48,12 @@ W karcie drukarki, w sekcji „Ustawienia drukarki”, jest przycisk **Wszystkie
 
 W Ustawieniach możesz zapisać **jedno hasło administratora drukarek** (strony WWW). Zostaje tylko na tym komputerze, zaszyfrowane kontem Windows, i nigdy nie jest pokazywane. W edytorze ustawień możesz sprawdzić, czy drukarka ma to samo hasło, i wpisać je do drukarki. Do samego czytania i zmiany ustawień hasło nie jest potrzebne, bo port 9100 i USB nie mają logowania.
 
+## Kopie konfiguracji, zmiany i wymiana drukarki
+
+W karcie drukarki zapisujesz **kopię konfiguracji**. Potem możesz sprawdzić, czy ktoś coś zmienił, i przywrócić wartości z kopii. Strona **Flota** ma kontrolę zmian dla wszystkich drukarek, także automatyczną co kilka godzin.
+
+Gdy drukarka się zepsuje, wybierz „Wymień drukarkę”, podłącz nową kablem USB i przejdź kreatorem. Dostaje ustawienia, nazwę i adres IP starej drukarki, a w ewidencji zostaje ten sam wpis z notatkami i historią.
+
 ## Czym jest względem narzędzi Zebry
 
 Zebra Setup Utilities (Windows), Nucleus Connector (aplikacja mobilna) i Zebra Nucleus (chmura) robią różne rzeczy. PrintHUB zastępuje dużą część pierwszych dwóch, bez sterownika i bez konta.

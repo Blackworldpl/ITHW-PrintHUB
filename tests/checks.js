@@ -399,6 +399,55 @@ try{
  await action('delNote',target.id+'|0');await action('delNote',target.id+'|0');check(!printer(target.id).notes&&$('modal').open,'Notes removed');
  check($('modal').querySelector('[data-a=webPanel]')&&$('modal').querySelector('[data-a=copyIP]'),'Card links');
  await action('webPanel',target.id);check(invoked.some(([c,a])=>c==='open_page'&&a.page==='printer'&&a.ip===target.ip),'Printer web page');
+
+ // v1.12: configuration copy, change check, restore, fleet drift check and printer replacement.
+ {
+  const tick=(ms=150)=>new Promise(r=>setTimeout(r,ms));
+  const withIp=printers().filter(p=>p.ip),p0=withIp[0],p1=withIp[1],pageBefore=page;
+  await action('device',p0.id);check($('modal').textContent.includes('Kopia konfiguracji i zmiany')&&$('modal').textContent.includes('Zapisz kopię konfiguracji'),'Card offers a configuration copy');
+  await action('blSave',p0.id);await tick();
+  const b=db.baselines[p0.id];
+  check(b&&b.values['media.speed']==='4'&&b.model==='ZT411'&&b.serial==='SRC1234'&&!JSON.stringify(b).toLowerCase().includes('passphrase'),'Copy keeps the settings and no secrets');
+  check($('modal').textContent.includes('Zapisano kopię'),'Saving the copy is confirmed');
+  await action('blCheck',p0.id);await tick();
+  check(blLast.get(p0.id).rows.length===0&&$('modal').textContent.includes('Ustawienia zgodne z kopią'),'Unchanged printer matches its copy');
+  b.values['media.speed']='2';b.values['print.tone_zpl']='10.0';
+  await action('blCheck',p0.id);await tick();
+  const x=blLast.get(p0.id);
+  check(x.rows.length===1&&x.rows[0].k==='media.speed'&&x.rows[0].was==='2'&&x.rows[0].now==='4','Only the real change is reported (10.0 equals 10)');
+  check($('modal').textContent.includes('Przywróć wartości z kopii')&&$('modal').textContent.includes('Prędkość'),'Changes are listed with a restore button');
+  window.invoked.length=0;await action('blRestore',p0.id);
+  check($('modal').textContent.includes('Przywrócić wartości z kopii?'),'Restore asks first');
+  $('modal').querySelector('[type=submit]').click();await tick(300);
+  const rs=window.invoked.find(c=>c[1]?.request?.op==='varset')?.[1].request;
+  check(rs?.vars.length===1&&rs.vars[0].k==='media.speed'&&rs.vars[0].v==='2'&&rs.confirmNetwork===false,'Restore sends only the changed value');
+  check(db.history[0].action==='Przywrócenie z kopii','Restore is logged');
+  // A different serial number means the printer was swapped.
+  b.serial='OLD0001';await action('device',p0.id);await action('blCheck',p0.id);await tick();
+  check($('modal').textContent.includes('Numer seryjny jest inny'),'A swapped printer is flagged');
+  await action('close');
+  // Fleet check.
+  await blSaveOne(p1.id);db.baselines[p1.id].values['media.speed']='9';b.serial='SRC1234';b.values['media.speed']='4';
+  page=8;render();check($('driftPanel')&&$('driftPanel').textContent.includes('Kontrola zmian konfiguracji'),'Fleet page has the drift panel');
+  await action('blFleet');await tick(300);
+  check(blFleet.rows.length>=2&&$('driftOut').textContent.includes('Zmiany: 1'),'Fleet check finds the one changed printer');
+  check(!blFleet.running&&db.drift.last>0,'Fleet check finishes and remembers the time');
+  $('driftHours').value='12';$('driftHours').dispatchEvent(new Event('change',{bubbles:true}));await tick();
+  check(db.drift.hours===12,'Automatic check interval is stored');db.drift.hours=0;
+  // Replacement: the new printer inherits the settings, name and address of the old one.
+  b.values['ezpl.print_width']='800';b.dpm=8;
+  await action('device',p0.id);await action('blReplace',p0.id);check($('modal').textContent.includes('Wymiana drukarki'),'Replacement explains the steps');
+  $('modal').querySelector('[type=submit]').click();await tick();
+  check(page===SETUP_PAGE&&cfg.replace?.id===p0.id,'Replacement opens the new printer wizard');
+  await chooseUsb('\\\\?\\usb#vid_0a5f&pid_0166#D4J9#{x}');await tick();
+  check(cfg.on.wired&&cfg.net.internal_wired.protocol==='permanent'&&cfg.net.internal_wired.addr===p0.ip,'The new printer gets the old address');
+  check(cfg.v['media.speed']==='4'&&cfg.v['ezpl.print_width']==='100','Settings come from the copy, converted to the new resolution');
+  const name=p0.name,oldSerial=p0.serial;
+  await blFinishReplace();
+  check(printer(p0.id).serial==='D4J9'&&printer(p0.id).name===name&&printer(p0.id).notes[0].text.includes('Wymieniona drukarka')&&!cfg.replace,'Replacement updates the same inventory entry');
+  check(db.baselines[p0.id].serial!=='OLD0001','A fresh copy is stored for the new printer');
+  page=pageBefore;wizReset();render();
+ }
  check(printerHistory({ip:'203.0.113.250',name:'none'}).length===0,'History of an unknown printer is empty');
  await action('close');
  document.title='PASS';

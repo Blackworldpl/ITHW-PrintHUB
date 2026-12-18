@@ -86,6 +86,7 @@ function device(id,retain=false){
   <label>Skopiuj zaznaczone na drukarki z karty<select id="dest">${tabs.filter(t=>!t.selected.has(id)&&t.selected.size&&!t.job).map(t=>option(t.id,t.name+' · '+t.selected.size+' drukarek',active.id)).join('')||'<option value="">Najpierw zaznacz drukarki docelowe w osobnej karcie</option>'}</select></label>
   <p class="muted">Model i rozdzielczość muszą się zgadzać. Adres IP i nazwa zostają bez zmian.</p><div class="row">${btn('clone','Porównaj i skopiuj…','',id)}</div>`:''}
  </div></details>
+ ${blCard(id)}
  <details ${net||pending?'open':''}><summary>Adres IP drukarki</summary><div class="stack">
   ${pending?`<p>Czeka na sprawdzenie: ${esc(pending.iface)} · ${esc(pending.desired.addr)}. Jeśli drukarka wymaga restartu, zrób go przed sprawdzeniem.</p>${btn('verifyIP','Sprawdź nowy adres i zaktualizuj wpis','primary',id)}`:''}
   <div class="row"><select id="iface" aria-label="Interfejs">${option('internal_wired','Ethernet (kabel)',net?.iface||'internal_wired')+option('wlan','Wi-Fi',net?.iface)}</select>${btn('getIP','Odczytaj adres','',id)}</div>

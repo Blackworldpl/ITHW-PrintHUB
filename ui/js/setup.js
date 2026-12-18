@@ -134,7 +134,7 @@ async function identifySource(){
  catch(e){cfg.device=null;cfg.error=cfg.source?.kind==='usb'?usbHint(e):friendly(e,p);sounds.play('blad');return}
  finally{cfg.reading=false;render()}
  cfg.device={model:r.model,firmware:r.firmware,dpm:r.dpm,serial:r.serial||'',name:r.values?.['device.friendly_name']||''};
- fillFrom(r,true);render();info('Odczytano '+r.model+(r.serial?' · SN '+r.serial:''))
+ fillFrom(r,true);if(cfg.replace)blApplyReplace();render();if(!cfg.replace)info('Odczytano '+r.model+(r.serial?' · SN '+r.serial:''))
 }
 // Fills the tiles from a snapshot. Without `network`, address fields stay as they are (copying from another printer).
 function fillFrom(r,network){
