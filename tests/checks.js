@@ -48,7 +48,7 @@ try{
  $('query').value='SN12345657';$('query').dispatchEvent(new Event('input',{bubbles:true}));
  check(document.querySelectorAll('[data-row]').length===1,'Filtering');
  document.querySelector('[data-row] td.ip').click();
- check($('modal').open&&$('modal').dataset.card==='57'&&$('modal').querySelectorAll('.bigActs .big').length===5&&!selected.size,'Row opens printer card');
+ check($('modal').open&&$('modal').dataset.card==='57'&&$('modal').querySelectorAll('.bigActs .big').length===6&&!selected.size,'Row opens printer card');
  await action('qStatus','57');check($('modal').querySelector('.cardMsg.good')&&stateOf('57')?.state==='Gotowa'&&$('modal').querySelector('.cardState.ready'),'Card check');
  window.fakeState='Brak nośnika';await action('qStatus','57');delete window.fakeState;check($('modal').querySelector('.cardState.attention')&&$('modal').textContent.includes('Brak nośnika'),'Card shows a problem');
  await action('qRestart','57');check($('modal').querySelector('.cardMsg.ask')&&!window.invoked.some(([c,a])=>c==='execute'&&a.request.op==='restart'),'Restart asks first');
@@ -523,6 +523,29 @@ try{
   check(await mpResize(new File(['x'],'a.gif',{type:'image/gif'})).then(()=>false,()=>true),'Other image types are refused');
   await action('mpEdit');await action('mpDelete',db.maps[0].id);await submit();check(db.maps.length===0,'A plan can be deleted');
   page=pageBefore;ls.set('operator',false);ls.set('hot',{folder:'',printer:'',on:false});render();
+ }
+ {
+  // --- Printer label: location from the inventory, other data from the printer
+  const tick=(ms=150)=>new Promise(r=>setTimeout(r,ms));
+  const submit=async()=>{$('modal').querySelector('[type=submit]').click();await tick(400)};
+  const assetCalls=()=>window.invoked.filter(c=>c[0]==='execute'&&c[1].request.op==='asset').map(c=>c[1].request);
+  await action('close');page=0;render();
+  const a=printer('0'),b=printer('2');delete a.location;delete b.location;
+  await action('device','0');check($('modal').querySelector('[data-a=asCard]'),'The printer card has the label button');
+  await action('asCard','0');check($('modal').querySelector('[data-asloc="0"]')&&$('asWhere').value==='self','The label dialog asks for the location');
+  window.invoked.length=0;await submit();
+  check($('modal').open&&/lokalizacj/i.test($('err').textContent)&&!assetCalls().length,'An empty location stops printing');
+  $('modal').querySelector('[data-asloc="0"]').value='Magazyn A';await submit();await tick(300);
+  let req=assetCalls();
+  check(a.location==='Magazyn A'&&req.length===1&&req[0].print===true&&req[0].printer.location==='Magazyn A','The label prints on the printer itself with the saved location');
+  choose(['0','2']);page=2;render();check($('content').textContent.includes('Etykiety drukarek · 2'),'The labels page has the printer label panel');
+  await action('asOpen');$('asAll').value='Hala B';await action('asFill');
+  check($('modal').open&&$('modal').querySelector('[data-asloc="0"]').value==='Magazyn A'&&$('modal').querySelector('[data-asloc="2"]').value==='Hala B','Fill sets only empty locations');
+  $('asWhere').value='5';window.invoked.length=0;await submit();await tick(600);
+  req=assetCalls();const last=req.at(-1);
+  check(req.length===3&&req.slice(0,2).every(r=>!r.print)&&last.print===true&&last.printer.id==='5'&&last.labels.length===2&&last.labels[0].name==='Zebra 0'&&last.labels[1].location==='Hala B'&&b.location==='Hala B','All labels go to one chosen printer after reading each printer');
+  check(db.history[0].action==='Etykieta drukarki'&&db.history[0].result.status==='Sukces','The label job is in the history');
+  choose([]);page=0;render();
  }
  check(printerHistory({ip:'203.0.113.250',name:'none'}).length===0,'History of an unknown printer is empty');
  await action('close');

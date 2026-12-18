@@ -188,7 +188,7 @@ fn inventory(text: String) -> R<V> {
             skipped.push(json!({"row":line,"reason":reason}));
             continue;
         }
-        items.push(json!({"id":uuid::Uuid::new_v4().to_string(),"ip":host,"name":get(&["nazwa","name"]),"inventoryModel":get(&["model"]),"group":get(&["grupa","group"]),"serial":get(&["numer seryjny","sn","serial"])}));
+        items.push(json!({"id":uuid::Uuid::new_v4().to_string(),"ip":host,"name":get(&["nazwa","name"]),"inventoryModel":get(&["model"]),"group":get(&["grupa","group"]),"location":get(&["lokalizacja","location"]),"serial":get(&["numer seryjny","sn","serial"])}));
     }
     Ok(json!({"items":items,"skipped":skipped,"otherBrands":other}))
 }
@@ -338,6 +338,11 @@ fn import() {
         .collect();
     assert_eq!(rows, [3, 4, 5]);
     assert!(inventory("Nazwa\nA".into()).is_err());
+    assert_eq!(
+        inventory("Nazwa;IP;Lokalizacja\nA;10.0.0.1;Magazyn A".into()).unwrap()["items"][0]
+            ["location"],
+        "Magazyn A"
+    );
     assert_eq!(
         label_preview(json!({"width":100,"height":50,"dpm":8})).unwrap()["width"],
         800

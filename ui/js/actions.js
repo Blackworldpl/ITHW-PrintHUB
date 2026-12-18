@@ -100,6 +100,7 @@ async function action(a,id){
  if(Object.hasOwn(operations,a))return run(a);
  if(a.startsWith('cfg'))return setupAction(a,id);
  if(/^(op|hot|br|mp|cli)[A-Z]/.test(a))return extrasAction(a,id);
+ if(/^as[A-Z]/.test(a))return assetAction(a,id);
  switch(a){
  case 'page':page=+id;break;
  case 'startWatch':case 'refreshWatch':{

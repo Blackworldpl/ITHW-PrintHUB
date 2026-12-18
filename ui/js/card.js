@@ -75,9 +75,9 @@ function device(id,retain=false){
  const scroll=$('modal').open&&$('modal').dataset.card===id?$('modal').scrollTop:0;
  dialog(p.name||p.ip||'Drukarka',`<div class="printerCard stack">
  <div class="cardState ${busyNow?'busy':k}"><i></i><div><b>${busyNow||esc(stateText(s))}</b><p>${busyNow?'Łączenie z '+esc(p.ip)+'…':s?'Sprawdzono '+esc(ago(s.at))+(s.ok?'':' · '+esc(friendly(s.detail,p))):'Kliknij „Sprawdź”, żeby odczytać stan drukarki.'}</p></div></div>
- <dl class="facts">${fact('Adres IP',p.ip,'ip')}${fact('Model',d.model||p.inventoryModel)}${fact('Numer seryjny',p.serial||d.serial)}${fact('Firmware',d.firmware)}${fact('Grupa',p.group)}${fact('Głowica',w?wearText(w):'')}</dl>
+ <dl class="facts">${fact('Adres IP',p.ip,'ip')}${fact('Model',d.model||p.inventoryModel)}${fact('Numer seryjny',p.serial||d.serial)}${fact('Firmware',d.firmware)}${fact('Grupa',p.group)}${fact('Lokalizacja',p.location)}${fact('Głowica',w?wearText(w):'')}</dl>
  <div class="row cardLinks">${p.ip?btn('webPanel','Panel WWW drukarki','flat',id)+btn('copyIP','Kopiuj IP','flat',id):''}${p.notes?.length?`<span class="muted">Notatka: ${esc(p.notes[0].text.slice(0,90))}</span>`:''}</div>
- <div class="bigActs">${bigBtn('qStatus','Sprawdź','stan, model, firmware',id,'primary')}${bigBtn('qLabel','Drukuj test','arkusz testowy',id)}${bigBtn('qFeed','Wysuń etykietę','jedna pusta',id)}${bigBtn('qCalibrate','Kalibruj','czujnik nośnika',id)}${bigBtn('qDiagnose','Diagnostyka','głowica, liczniki',id)}</div>
+ <div class="bigActs">${bigBtn('qStatus','Sprawdź','stan, model, firmware',id,'primary')}${bigBtn('qLabel','Drukuj test','arkusz testowy',id)}${bigBtn('qFeed','Wysuń etykietę','jedna pusta',id)}${bigBtn('qCalibrate','Kalibruj','czujnik nośnika',id)}${bigBtn('qDiagnose','Diagnostyka','głowica, liczniki',id)}${bigBtn('asCard','Etykieta drukarki','nazwa, IP, SN, kod',id)}</div>
  ${cardMsg?.id===id?`<div class="cardMsg ${cardMsg.ok===null?'ask':cardMsg.ok?'good':'badMsg'}"><b>${esc(cardMsg.text)}</b>${cardMsg.extra?`<pre>${esc(cardMsg.extra)}</pre>`:''}</div>`:''}
  <details ${snapshot?'open':''}><summary>Ustawienia drukarki</summary><div class="stack">
   <p class="muted">Odczyt zaczernienia, prędkości, szerokości, długości i przesunięć. Z odczytu zrobisz szablon dla innych drukarek.</p>

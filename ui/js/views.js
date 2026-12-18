@@ -16,8 +16,8 @@ function render(){
 
 function edit(id){
  const p=printer(id)||{};
- dialog(id?'Edytuj drukarkę':'Dodaj drukarkę',`<div class="grid">${['name','ip','group','inventoryModel','serial'].map((k,i)=>input(k,['Nazwa','Adres IPv4 lub DNS','Grupa','Model','Numer seryjny'][i],p[k]||'','text',i<2?'required':'')).join('')}</div>${id?btn('delete','Usuń drukarkę','danger',id):''}`,async()=>{
- let v={...p,id:id||uid()};for(const k of ['name','ip','group','inventoryModel','serial'])v[k]=$(k).value.trim();
+ dialog(id?'Edytuj drukarkę':'Dodaj drukarkę',`<div class="grid">${['name','ip','group','location','inventoryModel','serial'].map((k,i)=>input(k,['Nazwa','Adres IPv4 lub DNS','Grupa','Lokalizacja','Model','Numer seryjny'][i],p[k]||'','text',i<2?'required':k==='location'?'maxlength="60"':'')).join('')}</div>${id?btn('delete','Usuń drukarkę','danger',id):''}`,async()=>{
+ let v={...p,id:id||uid()};for(const k of ['name','ip','group','location','inventoryModel','serial'])v[k]=$(k).value.trim();
  if(!v.name||!v.ip||printers().some(x=>x.id!==id&&x.ip.toLowerCase()===v.ip.toLowerCase()))throw Error('Podaj nazwę i unikalny adres.');
  const before=printers();db.printers=id?before.map(x=>x.id===id?v:x):[v,...before];
  try{await save()}catch(e){db.printers=before;throw e}

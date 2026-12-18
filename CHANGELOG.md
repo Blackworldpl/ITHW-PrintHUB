@@ -2,6 +2,19 @@
 
 Każda zmiana w kodzie to nowa wersja. Nagłówek sekcji ma postać `## v1.08 · data` i musi się zgadzać z wersją w `Cargo.toml` (1.8.0 to v1.08). Treść sekcji trafia do opisu wydania na GitHub.
 
+## v1.15 · 2026-12-18
+
+Etykieta drukarki jednym przyciskiem.
+
+- **Nowy przycisk „Etykieta drukarki”** w karcie drukarki i na stronie Etykiety (dla zaznaczonych drukarek). Etykieta ma u góry lokalizację i model (np. ZEBRA ZT231), na środku nazwę drukarki i pod nią duży kod Code 128 z nazwą, niżej adres IP i numer seryjny, a na dole „POWERED BY IT HARDWARE”.
+- **Dane z drukarki:** nazwa (`device.friendly_name`, a gdy jej brak, nazwa z ewidencji), model z identyfikacji, numer seryjny (`device.unique_id`) i adres (`ip.addr`, a gdy drukarka go nie poda, adres z ewidencji). Gdy numer seryjny nie zgadza się z ewidencją, program nic nie drukuje.
+- **Lokalizacja:** drukarka jej nie zna, więc program pyta o nią tylko wtedy, gdy wpis jej nie ma, i zapisuje ją w ewidencji. Nowe pole „Lokalizacja” jest w edycji wpisu, w karcie drukarki, w wyszukiwaniu i w imporcie CSV (kolumna `lokalizacja` albo `location`). Przy wielu drukarkach „Uzupełnij puste” wpisuje jedną lokalizację wszystkim bez niej.
+- **Gdzie drukować:** każda drukarka swoją etykietę (z limitem równoległości i anulowaniem jak inne operacje) albo wszystkie etykiety na jednej wybranej drukarce, do 200 naraz. Drukarka, której nie udało się odczytać, jest pomijana i wymieniona w podsumowaniu.
+- **Dopasowanie do formatu:** układ 100 × 50 mm jest skalowany do szerokości i długości etykiety ustawionej w drukarce, która drukuje, więc działa też przy 300 i 600 dpi. Za długie teksty dostają mniejszą czcionkę. Etykieta nie zmienia ustawień drukarki (bez `^PW`, `^LL`, `^LH`). Nazwa ze znakami spoza ASCII (np. polskimi) drukuje się bez kodu kreskowego, bo Code 128 ich nie obsługuje, a wynik o tym mówi.
+- Karta drukarki ma teraz duże przyciski w trzech kolumnach.
+
+Nie było sprawdzane na prawdziwej drukarce ani na Windows. Testy obejmują generator etykiety, odczyt i wydruk na atrapie drukarki sieciowej oraz okno w testach interfejsu. Wygląd wydruku (szerokość czcionki A0 jest szacowana) trzeba potwierdzić na pierwszej etykiecie.
+
 ## v1.14 · 2026-12-18
 
 Diagnostyka USB pokazuje, dlaczego drukarka milczy, i podpowiada, co zrobić.

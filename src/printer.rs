@@ -1,3 +1,5 @@
+#[path = "asset.rs"]
+pub mod asset;
 #[path = "device.rs"]
 pub mod device;
 #[path = "files.rs"]
@@ -618,6 +620,74 @@ pub fn run(q: V) -> R<V> {
         "varnames" | "varget" | "varset" | "adminpw" => return vars::run(&mut s, op, &q, out),
         "snapshot" => return setup::snapshot(&mut s, out),
         "configure" => return setup::configure(&mut s, &q, &serial, out),
+        "asset" => {
+            // Dane z drukarki: nazwa (device.friendly_name), model z ~HI, numer seryjny i adres IP.
+            // Lokalizacji drukarka nie zna, więc przychodzi z ewidencji PrintHUB.
+            let read = |s: &mut Session, k: &str| match s.get(k) {
+                Ok(v) if v != "?" => v,
+                Ok(_) => String::new(),
+                Err(_) => {
+                    s.reset();
+                    String::new()
+                }
+            };
+            let mut name = read(&mut s, "device.friendly_name");
+            if name.is_empty() {
+                name = p["name"].as_str().unwrap_or("").to_owned();
+            }
+            let device_ip = read(&mut s, "ip.addr");
+            let ip = if device_ip
+                .parse::<std::net::Ipv4Addr>()
+                .is_ok_and(|a| !a.is_unspecified())
+            {
+                device_ip
+            } else {
+                p["ip"].as_str().unwrap_or("").to_owned()
+            };
+            let (width, length) = match s.settings(&FIELDS[2..]) {
+                Ok((v, _)) => (
+                    number(&v[FIELDS[2]]).unwrap_or(0.0),
+                    number(&v[FIELDS[3]]).unwrap_or(0.0),
+                ),
+                Err(_) => {
+                    s.reset();
+                    (0.0, 0.0)
+                }
+            };
+            let me = asset::Info::from_json(&json!({
+                "name": name,
+                "model": asset::model_name(
+                    out["model"].as_str().unwrap_or(""),
+                    out["code"].as_str().unwrap_or("")
+                ),
+                "ip": ip,
+                "serial": serial,
+                "location": p["location"].as_str().unwrap_or(""),
+            }));
+            out["asset"] = me.to_json();
+            out["width"] = json!(width);
+            out["length"] = json!(length);
+            if q["print"] != true {
+                out["detail"] = json!(format!("Odczytano: {} · {}", me.name, me.model));
+                return Ok(out);
+            }
+            let labels = match q["labels"].as_array() {
+                Some(list) => list.iter().map(asset::Info::from_json).collect(),
+                None => vec![me],
+            };
+            let dpm = out["dpm"].as_u64().unwrap_or(8) as u32;
+            let (zpl, omitted) = asset::zpl(&labels, dpm, width, length)?;
+            s.send(&zpl, 0)?;
+            let mut detail = format!("Wysłano etykiety drukarek: {}", labels.len());
+            if !omitted.is_empty() {
+                detail += &format!(
+                    " · bez kodu kreskowego (znaki spoza ASCII): {}",
+                    omitted.join(", ")
+                );
+            }
+            out["detail"] = json!(detail);
+            out["printed"] = json!(labels.len());
+        }
         "rename" | "clock" | "restart" | "media" | "print" => {
             return device::run(&mut s, op, &q, &serial, out)
         }
@@ -1483,4 +1553,73 @@ fn renames_sets_clock_media_and_restarts() {
         .as_str()
         .unwrap()
         .starts_with("Wróciła po"));
+}
+#[test]
+fn asset_label_reads_printer_and_prints() {
+    use std::io::BufRead;
+    use std::sync::{Arc, Mutex};
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = server.local_addr().unwrap().port();
+    let printed = Arc::new(Mutex::new(String::new()));
+    let sink = printed.clone();
+    std::thread::spawn(move || {
+        let vars = |k: &str| match k {
+            "device.host_identification" => "ZT231-203dpi,V1,8,0",
+            "device.unique_id" => "AB1234",
+            "device.friendly_name" => "MAG-01",
+            "ip.addr" => "192.0.2.44",
+            "ezpl.print_width" => "832",
+            "zpl.label_length" => "400",
+            _ => "?",
+        };
+        for client in server.incoming().flatten() {
+            let mut client = client;
+            client.set_read_timeout(Some(ms(1500))).unwrap();
+            let mut reader = std::io::BufReader::new(client.try_clone().unwrap());
+            loop {
+                let mut line = String::new();
+                if reader.read_line(&mut line).unwrap_or(0) == 0 {
+                    break;
+                }
+                if line.starts_with("! U1 getvar") {
+                    let v = vars(line.split('"').nth(1).unwrap_or(""));
+                    write!(client, "\"{v}\"\r\n").unwrap();
+                } else {
+                    sink.lock().unwrap().push_str(&line);
+                }
+            }
+        }
+    });
+    let base = json!({"op":"asset","printer":{"ip":"127.0.0.1","serial":"AB1234","name":"Wpis","location":"Magazyn A"},"network":{"port":port,"readTimeoutMs":400}});
+    let r = run(base.clone()).unwrap();
+    assert_eq!(
+        r["asset"],
+        json!({"name":"MAG-01","model":"ZEBRA ZT231","ip":"192.0.2.44","serial":"AB1234","location":"Magazyn A"})
+    );
+    assert_eq!(r["width"], 832.0);
+    let wait = |n: usize| {
+        for _ in 0..40 {
+            if printed.lock().unwrap().matches("^XZ").count() >= n {
+                break;
+            }
+            std::thread::sleep(ms(50));
+        }
+        printed.lock().unwrap().clone()
+    };
+    assert_eq!(wait(1), "", "bez print: true nic nie jest drukowane");
+    let mut q = base.clone();
+    q["print"] = json!(true);
+    assert_eq!(run(q).unwrap()["printed"], 1);
+    let z = wait(1);
+    // Etykieta 800 pkt wyśrodkowana na 832 pkt.
+    assert!(z.contains("^FO26,10^GB780,380,3^FS"));
+    assert!(z.contains("^FDMAG-01^FS") && z.contains("^FDMagazyn A^FS"));
+    let mut q = base.clone();
+    q["print"] = json!(true);
+    q["labels"] = json!([{"name":"A1","location":"Hala"},{"name":"A2","location":"Hala"}]);
+    assert_eq!(run(q).unwrap()["printed"], 2);
+    assert_eq!(wait(3).matches("^XZ").count(), 3);
+    let mut q = base;
+    q["printer"]["serial"] = json!("ZZ9999");
+    assert!(run(q).unwrap_err().contains("Numer seryjny"));
 }

@@ -16,7 +16,7 @@ let db,page=0,selected=new Set(),last=new Map(),search='',filter='',group='',sor
 const health=new Map();
 function stateOf(id){let best=health.get(id)||null;const r=last.get(id);if(r&&(!best||String(r.at||'')>String(best.at||'')))best=r;return best}
 const printers=()=>db.printers,targets=()=>printers().filter(p=>selected.has(p.id)),printer=id=>printers().find(p=>p.id===id);
-const text=p=>[p.name,p.ip,p.group,p.serial,p.inventoryModel,...(p.notes||[]).map(n=>n.text)].join(' ').toLowerCase();
+const text=p=>[p.name,p.ip,p.group,p.location,p.serial,p.inventoryModel,...(p.notes||[]).map(n=>n.text)].join(' ').toLowerCase();
 const profile=()=>db.profiles.find(t=>t.id===pt);
 const defaults={port:9100,connectTimeoutMs:2000,readTimeoutMs:3000,parallel:12};
 // One tab can address the whole fleet; parallel connections are a setting (1–32).
