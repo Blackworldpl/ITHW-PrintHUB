@@ -2,6 +2,17 @@
 
 Każda zmiana w kodzie to nowa wersja. Nagłówek sekcji ma postać `## v1.08 · data` i musi się zgadzać z wersją w `Cargo.toml` (1.8.0 to v1.08). Treść sekcji trafia do opisu wydania na GitHub.
 
+## v1.11 · 2026-12-18
+
+Podgląd i edycja wszystkich ustawień drukarki oraz jedno hasło administratora.
+
+- **Wszystkie ustawienia** (karta drukarki → „Ustawienia drukarki” oraz Nowa drukarka → „Narzędzia drukarki”): program pobiera z drukarki pełną listę ustawień (`allcv`), pogrupowaną po przedrostku (ezpl, media, print, wlan…). Wartości grupy wczytują się po jej otwarciu, a wyszukiwarka filtruje całą listę. Zmieniasz dowolną wartość, program pokazuje tabelę „było, będzie”, zapisuje i odczytuje każde ustawienie z drukarki, oznaczając je ✓ albo ✗.
+- **Zabezpieczenia edytora:** zmiany ustawień sieci wymagają zaznaczenia, że rozumiesz ryzyko. Zmiana języka drukarki (`device.languages`) i resety są zablokowane, bo odcięłyby program od drukarki albo mają własne przyciski z potwierdzeniem. Ustawienia z hasłami i kluczami są ukryte i nigdy nie wracają do interfejsu. Maksymalnie 30 zmian naraz, wartości do 255 znaków bez cudzysłowu.
+- **Hasło administratora drukarek** (Ustawienia): jedno wspólne hasło do stron WWW drukarek (`ip.http.admin_password`). Zapisane tylko na tym komputerze, zaszyfrowane kontem Windows (DPAPI), poza wspólnym folderem danych. Nie trafia do ewidencji, historii, raportów ani kopii. Interfejs może tylko zapisać je, zastąpić albo usunąć, nigdy go nie odczytuje. W edytorze ustawień „Sprawdź” mówi, czy na drukarce jest to samo hasło, inne albo puste, a „Ustaw zapisane hasło” wpisuje je do drukarki i sprawdza odczytem.
+- Naprawiony błąd znaleziony w testach: lista grup mogła w nieskończoność odświeżać się po rozwinięciu grupy.
+
+Do wiedzy: PrintHUB nie potrzebuje hasła administratora, żeby czytać i zmieniać ustawienia, bo port 9100 i USB nie mają logowania. Hasło służy do ustawienia go na drukarkach i do sprawdzenia, gdzie jest inne. Według dokumentacji Zebry drukarka oddaje to hasło w odpowiedzi na zwykłe zapytanie `getvar`, więc nie chroni przed osobami w sieci drukarek. Format odpowiedzi `allcv` różni się między firmware, dlatego program bierze z niego tylko nazwy, a wartości czyta osobno. Nic z tego nie było sprawdzane na prawdziwej drukarce ani na Windows.
+
 ## v1.10 · 2026-12-18
 
 Funkcje znane z Zebra Setup Utilities i Zebra Printer Setup, w jednym programie.

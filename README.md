@@ -42,6 +42,12 @@ Strona **Nowa drukarka** prowadzi przez cały proces. Na górze widać pięć kr
 
 Hasło Wi-Fi nie jest nigdzie zapisywane: program wylicza z niego klucz WPA2 (PBKDF2) i tylko klucz trafia do drukarki. Klucza nie da się odczytać z powrotem, więc ta pozycja jest oznaczona jako „nie do odczytu”. Nowy adres IP działa po restarcie drukarki. Drukarka trafia do ewidencji z nowym adresem. Przy DHCP adres jest znany dopiero po restarcie, a program nie doda drugiej drukarki z adresem, który już jest w ewidencji.
 
+## Wszystkie ustawienia drukarki i hasło administratora
+
+W karcie drukarki, w sekcji „Ustawienia drukarki”, jest przycisk **Wszystkie ustawienia (podgląd i edycja)**. Pokazuje pełną listę ustawień drukarki pogrupowaną po przedrostku, z wyszukiwarką. Zmieniasz wartość, program pokazuje „było, będzie”, zapisuje i sprawdza odczytem. Zmiany sieci wymagają potwierdzenia, a resety i zmiana języka drukarki są zablokowane.
+
+W Ustawieniach możesz zapisać **jedno hasło administratora drukarek** (strony WWW). Zostaje tylko na tym komputerze, zaszyfrowane kontem Windows, i nigdy nie jest pokazywane. W edytorze ustawień możesz sprawdzić, czy drukarka ma to samo hasło, i wpisać je do drukarki. Do samego czytania i zmiany ustawień hasło nie jest potrzebne, bo port 9100 i USB nie mają logowania.
+
 ## Czym jest względem narzędzi Zebry
 
 Zebra Setup Utilities (Windows), Nucleus Connector (aplikacja mobilna) i Zebra Nucleus (chmura) robią różne rzeczy. PrintHUB zastępuje dużą część pierwszych dwóch, bez sterownika i bez konta.

@@ -111,6 +111,7 @@ const WIZ_TOOLS=[
  ['cfgToolFeed','Wysuń etykietę','Jedna pusta etykieta.'],
  ['cfgToolCal','Kalibruj nośnik','Dopasowanie czujnika do etykiet.'],
  ['cfgToolAll','Pełny odczyt ustawień','Wszystkie ustawienia do przeglądania i kopiowania.'],
+ ['cfgToolVars','Wszystkie ustawienia (edycja)','Pełna lista ustawień drukarki, wyszukiwanie i zmiana pojedynczych wartości.'],
  ['cfgToolQuality','Asystent jakości druku','Drukuje serię etykiet z różnym zaczernieniem, wybierasz najlepszą.'],
  ['cfgToolDir','Drukuj listę plików','Zawartość pamięci E: i R: na etykiecie.'],
  ['cfgToolSave','Zapisz ustawienia do pliku','Kopia ustawień drukarki do wczytania w innej.'],
@@ -149,6 +150,7 @@ async function wizTool(a){
  }
  case 'cfgToolConsole':return wizConsole();
  case 'cfgToolQuality':return wizQuality();
+ case 'cfgToolVars':return varsOpen(wizSource());
  case 'cfgToolDir':await wizCmd('^XA^WDE:*.*^XZ^XA^WDR:*.*^XZ');return info('Lista plików wysłana do druku.');
  case 'cfgToolPause':await wizCmd('~PP');return info('Druk wstrzymany.');
  case 'cfgToolResume':await wizCmd('~PS');return info('Druk wznowiony.');

@@ -230,6 +230,20 @@ async fn net_check(ip: String) -> R<V> {
 fn parse_config(text: String) -> R<V> {
     printer::setup::parse_config(&text)
 }
+/// The shared admin password stays in this program: the interface can only ask whether one is saved,
+/// replace it or delete it, and never reads it back.
+#[tauri::command]
+fn admin_password_status() -> bool {
+    printhub::secret::exists()
+}
+#[tauri::command]
+fn admin_password_set(password: String) -> R<()> {
+    printhub::secret::set(&password)
+}
+#[tauri::command]
+fn admin_password_clear() -> R<()> {
+    printhub::secret::clear()
+}
 #[tauri::command]
 fn validate_ip(desired: V) -> R<()> {
     printer::ip_commands("wlan", &desired).map(|_| ())
@@ -261,6 +275,9 @@ fn main() {
             net_check,
             parse_config,
             validate_ip,
+            admin_password_status,
+            admin_password_set,
+            admin_password_clear,
             updates::update,
             updates::build_number,
             updates::app_version,

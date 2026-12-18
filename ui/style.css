@@ -205,3 +205,5 @@ dialog.finder{width:640px}
 .wizRow{flex-wrap:wrap;align-items:flex-end}.profileBtn{flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px}.profileBtn small{color:var(--muted);font-weight:400}
 .toolGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-top:12px}.wizTools summary{cursor:pointer;list-style:none}.wizTools summary h3{display:inline}
 .dangerBtn{border-color:var(--red)}.dangerBtn b{color:var(--red)}.doneBox{border-color:var(--o)}.rawCode.tall{max-height:46vh}#wizCmd{width:100%;font-family:Consolas,monospace;font-size:13px}#allQ{width:100%;margin-bottom:8px}
+
+.vxWin .vxTable{max-height:46vh}.vxIn{width:100%;font:13px Consolas,monospace}.vxWin details{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.vxWin summary{cursor:pointer}.vxBar{position:sticky;bottom:0;background:var(--paper);padding-top:8px}#vxQ{flex:1;min-width:200px}

@@ -81,7 +81,7 @@ function device(id,retain=false){
  ${cardMsg?.id===id?`<div class="cardMsg ${cardMsg.ok===null?'ask':cardMsg.ok?'good':'badMsg'}"><b>${esc(cardMsg.text)}</b>${cardMsg.extra?`<pre>${esc(cardMsg.extra)}</pre>`:''}</div>`:''}
  <details ${snapshot?'open':''}><summary>Ustawienia drukarki</summary><div class="stack">
   <p class="muted">Odczyt zaczernienia, prędkości, szerokości, długości i przesunięć. Z odczytu zrobisz szablon dla innych drukarek.</p>
-  <div class="row">${btn('deviceRead','Odczytaj ustawienia','',id)+btn('applyHere','Wgraj szablon…','',id)}</div>
+  <div class="row">${btn('varsOpen','Wszystkie ustawienia (podgląd i edycja)','primary',id)+btn('deviceRead','Odczytaj ustawienia','',id)+btn('applyHere','Wgraj szablon…','',id)}</div>
   ${snapshot?`<p>${esc(snapshot.detail)} · SN ${esc(snapshot.serial)}</p>${paramGrid(snapshot.values,true)}<div class="row">${btn('saveSource','Zapisz zaznaczone jako szablon','',id)}</div>
   <label>Skopiuj zaznaczone na drukarki z karty<select id="dest">${tabs.filter(t=>!t.selected.has(id)&&t.selected.size&&!t.job).map(t=>option(t.id,t.name+' · '+t.selected.size+' drukarek',active.id)).join('')||'<option value="">Najpierw zaznacz drukarki docelowe w osobnej karcie</option>'}</select></label>
   <p class="muted">Model i rozdzielczość muszą się zgadzać. Adres IP i nazwa zostają bez zmian.</p><div class="row">${btn('clone','Porównaj i skopiuj…','',id)}</div>`:''}

@@ -6,6 +6,8 @@ mod files;
 mod service;
 #[path = "setup.rs"]
 pub mod setup;
+#[path = "vars.rs"]
+pub mod vars;
 use crate::storage::{valid, R};
 use crate::usb;
 use regex::Regex;
@@ -613,6 +615,7 @@ pub fn run(q: V) -> R<V> {
             return service::command(&mut s, op, out)
         }
         "files" | "upload" | "erase" => return files::run(&mut s, op, &q, out),
+        "varnames" | "varget" | "varset" | "adminpw" => return vars::run(&mut s, op, &q, out),
         "snapshot" => return setup::snapshot(&mut s, out),
         "configure" => return setup::configure(&mut s, &q, &serial, out),
         "rename" | "clock" | "restart" | "media" | "print" => {

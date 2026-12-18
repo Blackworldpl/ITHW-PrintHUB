@@ -298,6 +298,48 @@ try{
   check(saved.at(-1)?.[0].startsWith('PrintHUB-odpowiedz-')&&saved.at(-1)[1]==='OK:~HS','Console saves the reply to a file');
   download=realDownload;await action('close');
  }
+ // v1.11: all settings of one printer (groups, search, edit with read-back) and the shared admin password.
+ {
+  const tick=(ms=150)=>new Promise(r=>setTimeout(r,ms));
+  const p0=printers().find(p=>p.ip),pageBefore=page;
+  window.invoked.length=0;await action('varsOpen',p0.id);await tick();
+  check($('modal').open&&$('modal').dataset.vars==='1'&&$('modal').textContent.includes('ezpl')&&$('modal').textContent.includes('wlan'),'Settings window lists the groups');
+  $('modal').querySelector('details[data-vg="ezpl"]').open=true;await tick(300);
+  const inp=()=>$('modal').querySelector('[data-vk="ezpl.print_width"]');
+  check(inp()?.value==='832','Opening a group reads its values');
+  inp().value='800';inp().dispatchEvent(new Event('input',{bubbles:true}));
+  check($('vxCount').textContent==='Zmienione: 1','An edited value is counted');
+  await action('vxSave');check($('modal').textContent.includes('Zapisać zmiany w drukarce?')&&$('modal').textContent.includes('ezpl.print_width'),'Saving shows what changes');
+  $('modal').querySelector('[type=submit]').click();await tick(250);
+  const set=window.invoked.find(c=>c[1]?.request?.op==='varset')?.[1].request;
+  check(set?.vars.length===1&&set.vars[0].k==='ezpl.print_width'&&set.vars[0].v==='800'&&!set.confirmNetwork,'Only the changed value is sent');
+  check($('modal').dataset.vars==='1'&&$('modal').textContent.includes('Drukarka przyjęła wszystkie zmiany')&&inp()?.value==='800'&&$('vxCount').textContent==='Brak zmian','Result is shown and the editor stays open');
+  // Network settings need an explicit confirmation.
+  $('modal').querySelector('details[data-vg="wlan"]').open=true;await tick(300);
+  const ess=$('modal').querySelector('[data-vk="wlan.essid"]');ess.value='Magazyn';ess.dispatchEvent(new Event('input',{bubbles:true}));
+  await action('vxSave');check($('modal').textContent.includes('Rozumiem, zmieniam sieć'),'Network change asks for confirmation');
+  $('modal').querySelector('[type=submit]').click();await tick();
+  check($('err').textContent.includes('sieci')&&!window.invoked.some(c=>c[1]?.request?.op==='varset'&&c[1].request.vars[0].k==='wlan.essid'),'Unconfirmed network change is not sent');
+  $('vxNet').checked=true;$('modal').querySelector('[type=submit]').click();await tick(250);
+  check(window.invoked.some(c=>c[1]?.request?.op==='varset'&&c[1].request.confirmNetwork===true),'Confirmed network change is sent');
+  // A secret is hidden; search narrows the list.
+  $('modal').querySelector('details[data-vg="ip"]').open=true;await tick(300);
+  const sec=$('modal').querySelector('[data-vk="ip.http.admin_password"]');
+  check(sec&&sec.value===''&&sec.placeholder.includes('nowe')&&!$('modal').textContent.includes('1234'),'A secret value is never shown');
+  $('vxQ').value='tone';$('vxQ').dispatchEvent(new Event('input',{bubbles:true}));await tick(600);
+  check($('vxList').textContent.includes('print.tone_zpl')&&!$('vxList').textContent.includes('media.speed'),'Search filters the settings');
+  await action('close');
+  // Shared admin password: saved by the program, never shown back.
+  page=5;render();check($('content').textContent.includes('Hasło administratora drukarek')&&$('content').textContent.includes('brak'),'Settings page has the admin password panel');
+  $('adminPw').value='Magazyn-1';await action('adminPwSave');await tick(60);
+  check(window.adminSetArg==='Magazyn-1'&&adminPw===true&&$('content').textContent.includes('zapisane')&&!$('adminPw').value,'Admin password is handed to the program and cleared from the field');
+  await action('varsOpen',p0.id);await tick();
+  window.invoked.length=0;await action('vxAdminCheck');await tick(100);
+  check(window.invoked.some(c=>c[1]?.request?.op==='adminpw'&&c[1].request.mode==='check')&&$('modal').textContent.includes('inne hasło'),'Editor can check the password on the printer');
+  await action('close');
+  await action('adminPwClear');check(adminPw===false&&!window.adminSaved,'Saved password can be removed');
+  page=pageBefore;render();
+ }
  delete window.netMock;
  cfg.net.internal_wired.addr='10.20.0.61';await action('cfgSend');$('modal').querySelector('[type=submit]').click();await new Promise(r=>setTimeout(r,100));
  check(printers().length===521&&printers()[0].ip==='10.20.0.61'&&printers()[0].serial==='D4J9'&&db.history[0].action==='Konfiguracja drukarki','Configured printer added');

@@ -139,6 +139,14 @@ async function action(a,id){
  case 'serviceCSV':{const rows=diagnoses().filter(x=>x.r).map(x=>reportData(x.r));if(rows.length)return csv('PrintHUB-serwis.csv',[rows[0].map(x=>x[0]),...rows.map(row=>row.map(x=>x[1]))]);return}
  case 'report':case 'reportTXT':return reportAction(a,id);
  case 'singleService':{const t=makeTab(uniqueName(printer(id).name||printer(id).ip),[id]);t.page=6;tabs.push(t);$('modal').close();switchTab(t);return run('diagnose')}
+ case 'varsOpen':return varsOpen(printer(id));
+ case 'vxSave':return vxSave();
+ case 'vxLoadAll':return vxLoad(vx.names);
+ case 'vxDownload':return vxDownload();
+ case 'vxAdminCheck':return vxAdmin('check');
+ case 'vxAdminSet':return vxAdmin('set');
+ case 'adminPwSave':return adminPwSave();
+ case 'adminPwClear':return adminPwClear();
  case 'device':return device(id);
  case 'usbDiag':return usbDiag();
  case 'usbCopy':return copyText(lastUsbReport,'Skopiowano raport USB. Wklej go w rozmowie albo mailu.');
