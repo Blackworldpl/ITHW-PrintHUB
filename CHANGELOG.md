@@ -2,6 +2,21 @@
 
 Każda zmiana w kodzie to nowa wersja. Nagłówek sekcji ma postać `## v1.08 · data` i musi się zgadzać z wersją w `Cargo.toml` (1.8.0 to v1.08). Treść sekcji trafia do opisu wydania na GitHub.
 
+## v1.13 · 2026-12-18
+
+Automatyzacja, tryb operatora, wiersz poleceń i plan hali.
+
+- **Folder obserwowany** (strona Automatyzacja): plik `.zpl`, `.prn` albo `.txt` wrzucony do wskazanego folderu jest drukowany na wybranej drukarce. Potem trafia do podfolderu `gotowe`, a przy błędzie do `bledy`. Plik jest brany po 1,5 s od ostatniej zmiany (żeby nie złapać pliku w trakcie kopiowania), maksymalnie 1 MB. Plik, który nie jest poprawnym ZPL, ląduje w `bledy` od razu. Gdy drukarka nie odpowiada, plik zostaje na miejscu i jest ponawiany, a po trzech nieudanych próbach trafia do `bledy`. Działa przy otwartej aplikacji.
+- **Most USB do sieci:** drukarka na USB tego komputera jest dostępna w sieci jak zwykła drukarka na surowym TCP. Dane trafiają do drukarki, a jej odpowiedzi (np. status `~HS`) wracają do klienta. Domyślnie most słucha tylko na tym komputerze. Dostęp z sieci wymaga listy dozwolonych adresów (adres, początek adresu albo zakres, np. `10.20.0.0/24`), a bez niej most się nie uruchomi. Port od 1024. Pokazuje liczbę zadań, ostatniego klienta i ostatni błąd.
+- **Tryb operatora** (strona Drukowanie): administrator przygotowuje szablony ZPL z polami `{Nazwa}`, a operator wybiera szablon i drukarkę, wpisuje dane, liczbę kopii (1–500) i drukuje. Znaki `^` i `~` w danych są usuwane. Tryb można zablokować na komputerze magazyniera: zostaje tylko ta strona, a wyjście wymaga PIN-u (opcjonalnego, tylko 4–12 cyfr, przechowywanego lokalnie jako skrót). To ochrona przed pomyłką, nie zabezpieczenie systemu.
+- **Wiersz poleceń:** obok `PrintHUB.exe` leży `PrintHUB-CLI.exe` (`status`, `list`, `print`, `version`). Używa tej samej ewidencji, wypisuje wynik w konsoli albo jako JSON i zwraca kod wyjścia (0 gotowe, 1 coś wymaga uwagi lub nie odpowiada, 2 błąd użycia), więc nadaje się do PowerShell i harmonogramu zadań.
+- **Plan hali:** wgrywasz zdjęcie albo rysunek (PNG, JPEG, WebP, zmniejszany do 1600 px), przeciągasz na niego drukarki, a pinezki pokazują stan z ostatniego sprawdzenia. Kliknięcie pinezki otwiera kartę drukarki. Obraz leży obok danych w osobnym pliku, a nie w `desktop.json`.
+- Ustawienia zależne od komputera (folder, port mostu, PIN, wybrany plan) są zapisywane lokalnie, a nie we wspólnym folderze danych.
+
+Nic z tego nie było sprawdzane na prawdziwym Windows ani z prawdziwą drukarką na USB. Most przetestowano na atrapie kanału USB, wiersz poleceń na atrapie drukarki sieciowej, a pozostałe części w testach interfejsu. Przy pierwszym uruchomieniu mostu dla sieci lokalnej Windows zapyta o zgodę zapory.
+
+Czego nie ma: wgrywania firmware do drukarki, edytora etykiet i pełnego podglądu dowolnego ZPL. To osobne, większe etapy, a firmware wymaga testów na zapasowej drukarce.
+
 ## v1.12 · 2026-12-18
 
 Kopie konfiguracji, wykrywanie zmian i wymiana drukarki.

@@ -24,6 +24,7 @@ Name: "pl"; MessagesFile: "compiler:Languages\Polish.isl"
 Name: desktopicon; Description: "Utwórz skrót na pulpicie"
 [Files]
 Source: "dist\PrintHUB.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\PrintHUB-CLI.exe"; DestDir: "{app}"; Flags: ignoreversion
 [InstallDelete]
 ; Shortcuts left by earlier builds of this program under other names.
 Type: files; Name: "{autoprograms}\Zebra Studio.lnk"

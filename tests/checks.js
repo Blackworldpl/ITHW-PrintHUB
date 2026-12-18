@@ -448,6 +448,79 @@ try{
   check(db.baselines[p0.id].serial!=='OLD0001','A fresh copy is stored for the new printer');
   page=pageBefore;wizReset();render();
  }
+
+ // v1.13: operator mode, watched folder, USB bridge, warehouse plan.
+ {
+  const tick=(ms=150)=>new Promise(r=>setTimeout(r,ms));
+  const p0=printers().find(p=>p.ip),pageBefore=page;
+  const submit=async()=>{$('modal').querySelector('[type=submit]').click();await tick(250)};
+  // --- Operator printing
+  page=OPER_PAGE;render();check($('content').textContent.includes('Brak szablonów etykiet'),'Operator page starts empty');
+  await action('opSample');check(db.opTemplates.length===1&&$('content').textContent.includes('Lokalizacja')&&$('content').textContent.includes('Kod'),'Sample template becomes a form');
+  const tpl=db.opTemplates[0];
+  const z=opBuild(tpl,{Nazwa:'A^B~C',Lokalizacja:'L1',Kod:'123'},3);
+  check(z.includes('^PQ3^XZ')&&z.includes('FDA B C^FS')&&!z.includes('{'),'Fields are filled in, ^ and ~ removed, copies added');
+  check(opBuild({zpl:'^XA^PQ9,0,1,N^FD{a}^FS^XZ'},{a:'x'},2).match(/\^PQ/g).length===1,'An old ^PQ is replaced');
+  for(const bad of [0,501,'x'])check((()=>{try{opBuild(tpl,{},bad);return false}catch{return true}})(),'Copies '+bad+' refused');
+  op.printer=p0.id;render();
+  await action('opPrint');check($('opErr').textContent.includes('Wypełnij'),'Empty fields block printing');
+  for(const [n,v] of [['Nazwa','Klej'],['Lokalizacja','A-12'],['Kod','4006381333931']]){const el=document.querySelector('[data-opf="'+n+'"]');el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}
+  $('opCopies').value='2';$('opCopies').dispatchEvent(new Event('input',{bubbles:true}));
+  window.invoked.length=0;await action('opPrint');await tick(250);
+  const pr=window.invoked.find(c=>c[1]?.request?.op==='print')?.[1].request;
+  check(pr&&pr.zpl.includes('FDKlej^FS')&&pr.zpl.includes('A-12')&&pr.zpl.includes('^PQ2^XZ')&&pr.printer.id===p0.id,'Operator print sends the filled label');
+  check($('content').textContent.includes('Ostatnie wydruki')&&db.history[0].action==='Druk (operator)','Print is shown and logged');
+  window.printErr='Brak odpowiedzi drukarki (limit czasu)';await action('opPrint');await tick(250);delete window.printErr;
+  check(op.log[0].ok===false,'A failed print is reported');
+  // --- Operator lock
+  await action('opLock');$('opPin').value='12';await submit();check($('err').textContent.includes('PIN'),'A short PIN is refused');
+  $('opPin').value='1234';await submit();
+  check(operatorOn()&&$('nav').textContent.includes('Wyjdź z trybu operatora')&&!$('nav').textContent.includes('Flota')&&!$('nav').textContent.includes('Szukaj'),'Operator mode hides the rest of the program');
+  page=0;render();check(page===OPER_PAGE,'Operator mode keeps the printing page');
+  await action('opUnlock');$('opPin').value='9999';await submit();check(operatorOn()&&$('err').textContent.includes('Zły PIN'),'A wrong PIN does not unlock');
+  $('opPin').value='1234';await submit();check(!operatorOn()&&$('nav').textContent.includes('Flota')===false&&$('nav').textContent.includes('Szukaj'),'The right PIN unlocks');
+  // --- Watched folder
+  window.hotFinished=[];hot.cfg={folder:'C:\\Etykiety\\Wejscie',printer:p0.id,on:true};
+  window.hotFiles=[{name:'a.zpl',size:14,text:'^XA^FDa^FS^XZ'}];window.invoked.length=0;await hotTick();
+  check(window.invoked.some(c=>c[1]?.request?.op==='print'&&c[1].request.zpl==='^XA^FDa^FS^XZ')&&window.hotFinished[0]?.ok===true&&hot.done===1,'A dropped file is printed and moved to "gotowe"');
+  window.printErr='Niepoprawne zadanie ZPL (^XA/^XZ)';window.hotFiles=[{name:'bad.zpl',size:5,text:'hello'}];await hotTick();
+  check(window.hotFinished[1]?.ok===false&&window.hotFinished[1].name==='bad.zpl'&&hot.failed===1,'A file that is not ZPL goes to "bledy" at once');
+  window.printErr='Brak odpowiedzi drukarki (limit czasu)';
+  for(let i=1;i<=2;i++){window.hotFiles=[{name:'wait.zpl',size:5,text:'^XA^XZ'}];await hotTick()}
+  check(window.hotFinished.length===2&&hot.msg.includes('ponawiam'),'A silent printer keeps the file for another try');
+  window.hotFiles=[{name:'wait.zpl',size:5,text:'^XA^XZ'}];await hotTick();
+  check(window.hotFinished[2]?.ok===false&&window.hotFinished[2].name==='wait.zpl','After three failures the file goes to "bledy"');
+  delete window.printErr;hot.cfg.on=false;
+  page=AUTO_PAGE;render();$('hotFolder').value='C:\\Etykiety\\Wejscie';$('hotPrinter').value=p0.id;
+  await action('hotToggle');check(hot.cfg.on&&ls.get('hot').on&&$('content').textContent.includes('Działa'),'The folder can be started from the page');
+  await action('hotToggle');check(!hot.cfg.on,'And stopped');
+  $('hotFolder').value='';hot.cfg.on=false;await action('hotToggle').catch(e=>{window.hotErr2=String(e)});check(window.hotErr2?.includes('Podaj folder'),'Starting without a folder is refused');delete window.hotErr2;
+  // --- USB bridge
+  window.usbPrinters=[{path:'usb#1',pid:'0166',serial:'D4J9',model:'ZD421'}];await brRefresh();render();
+  check($('brUsb').textContent.includes('ZD421')&&$('content').textContent.includes('Most USB do sieci'),'The bridge lists USB printers');
+  $('brUsb').value='usb#1';$('brPort').value='9101';$('brAllow').value='10.20.0.0/24, 10.30.0.5';window.invoked.length=0;
+  await action('brToggle');const bc=window.invoked.find(c=>c[0]==='bridge_start')?.[1].config;
+  check(bc&&bc.port===9101&&bc.usb==='usb#1'&&bc.lan===false&&bc.allow.length===2&&bc.allow[0]==='10.20.0.0/24','The bridge starts with the chosen settings');
+  check($('content').textContent.includes('Zatrzymaj most')&&$('brOut').textContent.includes('Działa'),'The bridge shows it is running');
+  await action('brToggle');check(!br.st.running&&$('brOut').textContent.includes('Zatrzymany'),'The bridge stops');
+  check($('content').textContent.includes('PrintHUB-CLI.exe status'),'The CLI examples are shown');
+  // --- Warehouse plan
+  window.usbPrinters=[];page=MAP_PAGE;render();check($('content').textContent.includes('Brak planu hali'),'Plan page starts empty');
+  await action('mpNew');$('mpName').value='Hala B';await submit();
+  check(db.maps.length===1&&mp.edit&&$('content').textContent.includes('Nieumieszczone'),'A new plan opens in edit mode');
+  await action('mpPick',p0.id);const map=$('mpMap'),r=map.getBoundingClientRect();
+  map.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width*.25,clientY:r.top+r.height*.5}));await tick();
+  const pin=db.maps[0].pins[p0.id];
+  check(pin&&Math.abs(pin.x-25)<1&&Math.abs(pin.y-50)<1&&document.querySelector('.mpPin'),'A printer is placed where the plan was clicked');
+  await action('mpEdit');document.querySelector('.mpPin').click();await tick(250);
+  check($('modal').open&&$('modal').textContent.includes('Kopia konfiguracji'),'Clicking a pin opens the printer card');await action('close');
+  const png=await new Promise(res=>{const c=document.createElement('canvas');c.width=40;c.height=20;c.toBlob(res,'image/png')});
+  const small=await mpResize(new File([png],'a.png',{type:'image/png'}));
+  check(small.startsWith('data:image/jpeg;base64,'),'A plan image is shrunk to JPEG');
+  check(await mpResize(new File(['x'],'a.gif',{type:'image/gif'})).then(()=>false,()=>true),'Other image types are refused');
+  await action('mpEdit');await action('mpDelete',db.maps[0].id);await submit();check(db.maps.length===0,'A plan can be deleted');
+  page=pageBefore;ls.set('operator',false);ls.set('hot',{folder:'',printer:'',on:false});render();
+ }
  check(printerHistory({ip:'203.0.113.250',name:'none'}).length===0,'History of an unknown printer is empty');
  await action('close');
  document.title='PASS';

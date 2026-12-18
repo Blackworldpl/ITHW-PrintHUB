@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod updates;
 use printhub::{
-    alerts, label, netcheck, printer,
+    alerts, bridge, hotfolder, label, netcheck, plans, printer,
     storage::{self, R},
     usb,
 };
@@ -47,6 +47,34 @@ fn folder() -> R<()> {
         .spawn()
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+#[tauri::command]
+fn hot_scan(folder: String, limit: usize) -> R<V> {
+    hotfolder::scan(&folder, limit)
+}
+#[tauri::command]
+fn hot_finish(folder: String, name: String, ok: bool) -> R<()> {
+    hotfolder::finish(&folder, &name, ok)
+}
+#[tauri::command]
+fn bridge_start(config: V) -> R<V> {
+    bridge::start(&config)
+}
+#[tauri::command]
+fn bridge_stop() -> V {
+    bridge::stop()
+}
+#[tauri::command]
+fn bridge_status() -> V {
+    bridge::status()
+}
+#[tauri::command]
+fn plan_image_save(data: String) -> R<String> {
+    plans::save(&data)
+}
+#[tauri::command]
+fn plan_image_load(id: String) -> R<String> {
+    plans::load(&id)
 }
 #[tauri::command]
 async fn execute(request: V) -> R<V> {
@@ -258,6 +286,13 @@ fn main() {
             }
         }))
         .invoke_handler(tauri::generate_handler![
+            hot_scan,
+            hot_finish,
+            bridge_start,
+            bridge_stop,
+            bridge_status,
+            plan_image_save,
+            plan_image_load,
             load,
             save,
             folder,

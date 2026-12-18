@@ -99,6 +99,7 @@ async function action(a,id){
  if(busy)return info('Poczekaj na zakończenie operacji lub ją anuluj.');
  if(Object.hasOwn(operations,a))return run(a);
  if(a.startsWith('cfg'))return setupAction(a,id);
+ if(/^(op|hot|br|mp|cli)[A-Z]/.test(a))return extrasAction(a,id);
  switch(a){
  case 'page':page=+id;break;
  case 'startWatch':case 'refreshWatch':{
@@ -140,7 +141,7 @@ async function action(a,id){
  case 'report':case 'reportTXT':return reportAction(a,id);
  case 'singleService':{const t=makeTab(uniqueName(printer(id).name||printer(id).ip),[id]);t.page=6;tabs.push(t);$('modal').close();switchTab(t);return run('diagnose')}
  case 'blSave':case 'blCheck':case 'blRestore':case 'blReplace':return blAction(a,id);
- case 'blFleet':return blFleetRun().then(r=>{if(r?.bad.length)sounds.play('ostrzezenie');info(r.bad.length?'Zmiany w '+r.bad.length+' drukarkach.':'Wszystkie ustawienia zgodne z kopiami.')});
+ case 'blFleet':return blFleetRun().then(r=>{if(r?.bad.length)sounds.play('uwaga');info(r.bad.length?'Zmiany w '+r.bad.length+' drukarkach.':'Wszystkie ustawienia zgodne z kopiami.')});
  case 'blSaveAll':return dialog('Zapisać kopie wszystkich drukarek?',`<p>Program odczyta ustawienia z ${printers().filter(p=>p.ip).length} drukarek i zapisze je jako wzorzec. Poprzednie kopie zostaną zastąpione.</p>`,async()=>{$('modal').close();const r=await blFleetSaveAll();info('Zapisano kopie: '+r.ok+(r.fail?', bez odpowiedzi: '+r.fail:''));render();return false},'Zapisz kopie');
  case 'varsOpen':return varsOpen(printer(id));
  case 'vxSave':return vxSave();
@@ -244,7 +245,7 @@ document.addEventListener('change',e=>{let t=e.target;try{
  case 'badOnly':$('loglist').innerHTML=logs(results.filter(r=>!t.checked||!r.ok));break;
  }}catch(err){rows();fail(err)}});
 document.addEventListener('keydown',e=>{
- if(!db||busy||exclusive||$('modal').open||!e.ctrlKey)return;
+ if(!db||busy||exclusive||$('modal').open||!e.ctrlKey||operatorOn())return;
  const k=e.key.toLowerCase();
  if(k==='k'){e.preventDefault();picker();return}
  if(k==='f'){e.preventDefault();page=0;render();$('query')?.focus()}

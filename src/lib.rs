@@ -1,6 +1,10 @@
 pub mod alerts;
+pub mod bridge;
+pub mod cli;
+pub mod hotfolder;
 pub mod label;
 pub mod netcheck;
+pub mod plans;
 pub mod printer;
 pub mod secret;
 pub mod storage;

@@ -2,15 +2,16 @@
 // Page rendering, inventory editing, network scan and the Fleet page.
 let shownPage=-1;
 function render(){
+ if(operatorOn()&&page!==OPER_PAGE)page=OPER_PAGE;
  document.body.classList.toggle('dark',!!db.dark);
  // Page transition only when the page changes, not on every refresh of the same page.
  if(page!==shownPage){shownPage=page;const c=$('content');c.classList.remove('enter');void c.offsetWidth;c.classList.add('enter')}
  // Everyday pages first; the rest folds away under "Zaawansowane" and opens by itself when one of its pages is shown.
- const navBtn=i=>btn('page',icon(i)+pages[i]+(i===7?'<span id="liveCount"></span>':''),i===page?'active':'',i),adv=[6,3,8,1,4],open=adv.includes(page)||localStorage.getItem('printhub.adv')==='1';
- $('nav').innerHTML=btn('finder','<span>Szukaj…</span><kbd>Ctrl+E</kbd>','navFind')+'<small>CODZIENNIE</small>'+[0,SETUP_PAGE,7,2].map(navBtn).join('')+btn('advToggle',`<small>ZAAWANSOWANE</small><span class="chev">${open?'▾':'▸'}</span>`,'navGroup'+(open?' open':''))+(open?adv.map(navBtn).join(''):'')+'<div class="navEnd">'+(typeof updateFound!=='undefined'&&updateFound?btn('update','⬆ Nowa wersja '+esc(updateFound.version),'navUpdate'):'')+navBtn(5)+'</div>';
- $('over').textContent=['EWIDENCJA URZĄDZEŃ','NARZĘDZIA  /  TCP','NARZĘDZIA  /  ZPL','KONFIGURACJA  /  SGD','DZIENNIK OPERACJI','PRINTHUB  /  USTAWIENIA','NARZĘDZIA  /  SERWIS','STAN DRUKAREK  /  TCP','FLOTA  /  FIRMWARE, WZORZEC, PLIKI','NOWA DRUKARKA  /  USB I SIEĆ'][page];
- $('title').textContent=pages[page];$('actions').innerHTML=[btn('scan','Skanuj sieć')+btn('import','Import CSV')+btn('add','+ Dodaj drukarkę','primary'),btn('targets','Odbiorcy · '+selected.size),btn('targets','Odbiorcy · '+selected.size),btn('exportAllT','Eksport wszystkich')+btn('read','Odczytaj ustawienia')+btn('newT','+ Nowy szablon','primary'),btn('exportH','Eksport CSV'),'',btn('targets','Odbiorcy · '+selected.size),btn('targets','Odbiorcy · '+selected.size),btn('targets','Odbiorcy · '+selected.size),btn('cfgRefresh','Szukaj drukarek USB')][page];
- $('content').innerHTML=[fleet,consoleView,labelView,templates,historyView,settings,serviceView,dashboard,fleetPage,setupView][page]();rows();bar();watchBadge();if(page===2)drawLabel();if(page===SETUP_PAGE&&Date.now()-cfg.usbAt>1500)refreshUsb(true)
+ const navBtn=i=>btn('page',icon(i)+pages[i]+(i===7?'<span id="liveCount"></span>':''),i===page?'active':'',i),adv=[6,3,8,1,4,AUTO_PAGE,MAP_PAGE],open=adv.includes(page)||localStorage.getItem('printhub.adv')==='1';
+ $('nav').innerHTML=operatorOn()?'<small>TRYB OPERATORA</small>'+navBtn(OPER_PAGE)+'<div class="navEnd">'+btn('opUnlock','Wyjdź z trybu operatora','navGroup')+'</div>':(btn('finder','<span>Szukaj…</span><kbd>Ctrl+E</kbd>','navFind')+'<small>CODZIENNIE</small>'+[0,SETUP_PAGE,7,2,OPER_PAGE].map(navBtn).join('')+btn('advToggle',`<small>ZAAWANSOWANE</small><span class="chev">${open?'▾':'▸'}</span>`,'navGroup'+(open?' open':''))+(open?adv.map(navBtn).join(''):'')+'<div class="navEnd">'+(typeof updateFound!=='undefined'&&updateFound?btn('update','⬆ Nowa wersja '+esc(updateFound.version),'navUpdate'):'')+navBtn(5)+'</div>');
+ $('over').textContent=EXTRA[page]?EXTRA[page].over():['EWIDENCJA URZĄDZEŃ','NARZĘDZIA  /  TCP','NARZĘDZIA  /  ZPL','KONFIGURACJA  /  SGD','DZIENNIK OPERACJI','PRINTHUB  /  USTAWIENIA','NARZĘDZIA  /  SERWIS','STAN DRUKAREK  /  TCP','FLOTA  /  FIRMWARE, WZORZEC, PLIKI','NOWA DRUKARKA  /  USB I SIEĆ'][page];
+ $('title').textContent=pages[page];$('actions').innerHTML=EXTRA[page]?EXTRA[page].actions():[btn('scan','Skanuj sieć')+btn('import','Import CSV')+btn('add','+ Dodaj drukarkę','primary'),btn('targets','Odbiorcy · '+selected.size),btn('targets','Odbiorcy · '+selected.size),btn('exportAllT','Eksport wszystkich')+btn('read','Odczytaj ustawienia')+btn('newT','+ Nowy szablon','primary'),btn('exportH','Eksport CSV'),'',btn('targets','Odbiorcy · '+selected.size),btn('targets','Odbiorcy · '+selected.size),btn('targets','Odbiorcy · '+selected.size),btn('cfgRefresh','Szukaj drukarek USB')][page];
+ $('content').innerHTML=(EXTRA[page]?EXTRA[page].view:[fleet,consoleView,labelView,templates,historyView,settings,serviceView,dashboard,fleetPage,setupView][page])();rows();bar();watchBadge();if(page===2)drawLabel();if(page===SETUP_PAGE&&Date.now()-cfg.usbAt>1500)refreshUsb(true)
 }
 
 function edit(id){

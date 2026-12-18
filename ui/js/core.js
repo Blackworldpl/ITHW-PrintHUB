@@ -37,6 +37,7 @@ function normalize(d){
  d.alerts={...alertDefaults,...(d.alerts&&typeof d.alerts==='object'?d.alerts:{})};d.schedule={...scheduleDefaults,...(d.schedule&&typeof d.schedule==='object'?d.schedule:{})};
  d.firmwareTargets=d.firmwareTargets&&typeof d.firmwareTargets==='object'?d.firmwareTargets:{};d.fileDrive=d.fileDrive==='R'?'R':'E';
  if(typeof d.dark!=='boolean')d.dark=true;d.wear=d.wear&&typeof d.wear==='object'&&!Array.isArray(d.wear)?d.wear:{};d.scheduleRuns=Array.isArray(d.scheduleRuns)?d.scheduleRuns:[];
+ d.maps=Array.isArray(d.maps)?d.maps:[];d.opTemplates=Array.isArray(d.opTemplates)?d.opTemplates:[];
  d.baselines=d.baselines&&typeof d.baselines==='object'&&!Array.isArray(d.baselines)?d.baselines:{};d.drift={hours:0,last:0,...(d.drift&&typeof d.drift==='object'?d.drift:{})};if(!DRIFT_HOURS.includes(d.drift.hours))d.drift.hours=0;return d
 }
 async function reloadData(){

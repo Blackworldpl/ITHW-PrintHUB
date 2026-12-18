@@ -69,7 +69,7 @@ jobs:
           $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX))
           $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
-          & $tool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $pfx /p $env:SIGN_PASSWORD target/release/printhub.exe
+          & $tool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $pfx /p $env:SIGN_PASSWORD target/release/printhub.exe target/release/printhub-cli.exe
           if ($LASTEXITCODE) { throw 'Signing failed' }
           Remove-Item $pfx
       - name: Package per-user setup
@@ -77,6 +77,7 @@ jobs:
         run: |
           New-Item -ItemType Directory dist
           Copy-Item target/release/printhub.exe dist/PrintHUB.exe
+          Copy-Item target/release/printhub-cli.exe dist/PrintHUB-CLI.exe
           $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $compiler)) { choco install innosetup -y --no-progress }
           & $compiler "/DAppVer=${{ needs.version.outputs.app }}" setup.iss
@@ -97,6 +98,8 @@ jobs:
           $data = "$env:LOCALAPPDATA\ITHW\PrintHUB\desktop.json"
           $install = Start-Process ./dist/PrintHUB-Setup-x64.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dest`"" -Wait -PassThru
           if ($install.ExitCode) { throw "Setup failed $($install.ExitCode)" }
+          $cli = (& "$dest\PrintHUB-CLI.exe" version) -join ' '
+          if ($LASTEXITCODE -ne 0 -or $cli -notmatch '^PrintHUB \d') { throw "CLI failed: $cli" }
           $app = Start-Process "$dest\PrintHUB.exe" -PassThru
           try {
             for ($i=0; $i -lt 30; $i++) {

@@ -59,7 +59,7 @@ async function blAction(a,id){
  if(a==='blSave'||a==='blCheck'){
   return guarded(async()=>{
    if(a==='blSave'){const b=await blSaveOne(id);cardMsg={id,ok:true,text:'Zapisano kopię: '+Object.keys(b.values).length+' ustawień.',bl:true};sounds.play('sukces')}
-   else{const x=await blCheckOne(id);cardMsg={id,ok:!x.error&&!x.swapped&&!x.rows.length,text:x.error?'Nie sprawdzono.':x.swapped||x.rows.length?'Znaleziono zmiany.':'Bez zmian.',bl:true};if(!x.error&&(x.swapped||x.rows.length))sounds.play('ostrzezenie')}
+   else{const x=await blCheckOne(id);cardMsg={id,ok:!x.error&&!x.swapped&&!x.rows.length,text:x.error?'Nie sprawdzono.':x.swapped||x.rows.length?'Znaleziono zmiany.':'Bez zmian.',bl:true};if(!x.error&&(x.swapped||x.rows.length))sounds.play('uwaga')}
    device(id,true)
   })
  }
@@ -155,7 +155,7 @@ async function blAutoTick(){
   const r=await blFleetRun();
   if(r?.bad.length){
    const names=r.bad.slice(0,4).map(x=>printer(x.id)?.name||printer(x.id)?.ip).join(', ');
-   if(db.alerts.sound)sounds.play('ostrzezenie');
+   if(db.alerts.sound)sounds.play('uwaga');
    if(db.alerts.desktop)call('notify',{title:'PrintHUB · zmiany konfiguracji',body:r.bad.length+' drukarek ma inne ustawienia niż w kopii: '+names+(r.bad.length>4?'…':'')}).catch(e=>console.warn('notify',e))
   }
  }catch(e){console.warn('drift',e)}finally{blAuto=false}
