@@ -2,6 +2,18 @@
 
 Każda zmiana w kodzie to nowa wersja. Nagłówek sekcji ma postać `## v1.08 · data` i musi się zgadzać z wersją w `Cargo.toml` (1.8.0 to v1.08). Treść sekcji trafia do opisu wydania na GitHub.
 
+## v1.09 · 2026-12-18
+
+Kreator nowej drukarki: od kabla USB do działającej drukarki w sieci.
+
+- **Pięć kroków** nad stroną „Nowa drukarka”: Połącz, Poznaj drukarkę, Konfiguracja, Zapis i sprawdzenie, Test połączenia. Aktualny krok jest podświetlony.
+- **Gotowe konfiguracje** jednym kliknięciem: wysyłka 100×150, magazyn 100×50, półka 60×30 i czarny znacznik 100×150. Wypełniają kafelki, a nic nie idzie do drukarki, dopóki nie klikniesz „Wyślij konfigurację”. Dalej działają „Wklej kod” i „Kopiuj z drukarki w sieci”.
+- **Kontrola adresu przed zapisem:** jeśli nowy adres IP już odpowiada w sieci (ping lub otwarty port), program ostrzega przed wysłaniem.
+- **Test połączenia i diagnoza:** ping, porty 9100, 80, 443 i 515, adres komputera i sprawdzenie podsieci, a potem pytanie drukarki o stan. Wynik jest opisany zwykłym językiem z podpowiedzią, co sprawdzić (inna podsieć, firewall, zamknięty port 9100, DHCP, Wi-Fi, konflikt adresów). „Poczekaj na drukarkę” sprawdza co 5 s do 2 minut po restarcie.
+- **Podsumowanie:** dodanie do ewidencji, arkusz testowy, kopiowanie karty konfiguracji i „Konfiguruj następną drukarkę”.
+- **Narzędzia drukarki** (USB i sieć): wydruk konfiguracji i konfiguracji sieci, wysunięcie etykiety, kalibracja, pełny odczyt ustawień z wyszukiwarką, konsola ZPL/SGD z odpowiedzią drukarki oraz przywracanie ustawień sieci i fabrycznych z wpisaniem słowa potwierdzenia.
+- Nowe polecenie `net_check` w programie i testy do niego.
+
 ## v1.08 · 2026-12-17
 
 Nowe repozytorium, jedna nazwa i aktualizacje bez tokenu.

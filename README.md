@@ -26,16 +26,41 @@ Program do zarządzania drukarkami Zebra, od jednej drukarki na biurku po kilkas
 
 ## Konfiguracja nowej drukarki (USB i sieć)
 
-Strona **Nowa drukarka** służy do ustawienia drukarki od zera.
+Strona **Nowa drukarka** prowadzi przez cały proces. Na górze widać pięć kroków: Połącz, Poznaj drukarkę, Konfiguracja, Zapis i sprawdzenie, Test połączenia.
 
-1. Podłącz drukarkę Zebra kablem USB i włącz ją. Lista USB odświeża się co 3 s, a pojedyncza drukarka jest wybierana sama. Działa ze sterownikiem ZDesigner i z wbudowanym w Windows „USB Printing Support” (interfejs USBPRINT, producent 0A5F). Zamiast USB możesz wybrać drukarkę z ewidencji i skonfigurować ją po sieci.
-2. Program odczytuje model, SN, firmware i obecne ustawienia i wpisuje je w kafelki.
-3. Włączasz kafelki, które chcesz zmienić: Nazwa, Sieć przewodowa (DHCP albo stały adres), Wi-Fi (WPA2-PSK), Nośnik, Jakość druku, Tryb pracy i akcje po włączeniu oraz zamknięciu głowicy, Zegar, Po zapisie (kalibracja, restart, arkusz testowy, dodanie do ewidencji). Puste pole zostaje bez zmian.
-4. **Wklej kod** rozpoznaje ZPL (`^MN`, `^MT`, `^PW`, `^LL`, `~SD`, `^PR`, `^MM`, `~TA`, `^LS`, `^LT`, `^MF`) i SGD (`! U1 setvar`) i zaznacza kafelki. Polecenia bez kafelka są pokazane osobno i można je wysłać bez zmian.
-5. **Kopiuj z drukarki w sieci** bierze ustawienia z drukarki z ewidencji. Nazwa i sieć nie są kopiowane, a szerokość i długość są przeliczane w milimetrach, więc 203 dpi pasuje do 300 dpi.
-6. **Wyślij konfigurację**: po wysłaniu każde ustawienie jest odczytane z drukarki i oznaczone ✓ albo ✗ z wartością, którą drukarka naprawdę zapisała.
+1. **Połącz.** Podłącz drukarkę Zebra kablem USB i włącz ją. Lista USB odświeża się co 3 s, a pojedyncza drukarka jest wybierana sama. Działa ze sterownikiem ZDesigner i z wbudowanym w Windows „USB Printing Support”. Możesz też wybrać drukarkę z ewidencji (sieć). Gdy USB nie działa, „Diagnostyka USB” pokazuje, na którym kroku to się sypie.
+2. **Poznaj drukarkę.** Program odczytuje model, SN, firmware, rozdzielczość i obecne ustawienia i wpisuje je w kafelki.
+3. **Konfiguracja.** Masz cztery drogi, które można łączyć:
+   - **Gotowe konfiguracje** (wysyłka 100×150, magazyn 100×50, półka 60×30, czarny znacznik 100×150),
+   - **kafelki** z przełącznikami i polami: Nazwa, Sieć przewodowa (DHCP albo stały adres), Wi-Fi (WPA2-PSK), Nośnik, Jakość druku, Tryb pracy i akcje po włączeniu oraz zamknięciu głowicy, Zegar, Po zapisie (kalibracja, restart, arkusz testowy, dodanie do ewidencji),
+   - **Wklej kod** rozpoznaje ZPL (`^MN`, `^MT`, `^PW`, `^LL`, `~SD`, `^PR`, `^MM`, `~TA`, `^LS`, `^LT`, `^MF`) i SGD (`! U1 setvar`) i zaznacza kafelki. Polecenia bez kafelka są pokazane osobno i możesz je wysłać bez zmian,
+   - **Kopiuj z drukarki w sieci** bierze ustawienia z drukarki z ewidencji. Nazwa i sieć nie są kopiowane, a szerokość i długość są przeliczane w milimetrach, więc 203 dpi pasuje do 300 dpi.
+4. **Zapis i sprawdzenie.** Jeśli nowy adres IP już odpowiada w sieci, program ostrzega przed wysłaniem. Po wysłaniu każde ustawienie jest odczytane z drukarki i oznaczone ✓ albo ✗ z wartością, którą drukarka naprawdę zapisała.
+5. **Test połączenia.** Program sprawdza ping, porty 9100, 80, 443 i 515 oraz to, czy komputer i drukarka są w tej samej podsieci, a potem pyta drukarkę o stan. Wynik jest opisany zwykłym językiem z podpowiedzią, co sprawdzić. „Poczekaj na drukarkę” ponawia sprawdzanie co 5 s przez 2 minuty (po restarcie lub zmianie adresu). Na końcu: dodanie do ewidencji, arkusz testowy, kopiowanie karty konfiguracji i „Konfiguruj następną drukarkę”.
+
+**Narzędzia drukarki** (pod spodem, przez USB i sieć): wydruk konfiguracji i konfiguracji sieci, wysunięcie etykiety, kalibracja, pełny odczyt wszystkich ustawień z wyszukiwarką, konsola ZPL/SGD z odpowiedzią drukarki oraz przywracanie ustawień sieci i fabrycznych (trzeba wpisać słowo potwierdzenia).
 
 Hasło Wi-Fi nie jest nigdzie zapisywane: program wylicza z niego klucz WPA2 (PBKDF2) i tylko klucz trafia do drukarki. Klucza nie da się odczytać z powrotem, więc ta pozycja jest oznaczona jako „nie do odczytu”. Nowy adres IP działa po restarcie drukarki. Drukarka trafia do ewidencji z nowym adresem. Przy DHCP adres jest znany dopiero po restarcie, a program nie doda drugiej drukarki z adresem, który już jest w ewidencji.
+
+## Czym jest względem narzędzi Zebry
+
+Zebra Setup Utilities (Windows), Nucleus Connector (aplikacja mobilna) i Zebra Nucleus (chmura) robią różne rzeczy. PrintHUB zastępuje dużą część pierwszych dwóch, bez sterownika i bez konta.
+
+| Funkcja | PrintHUB |
+| --- | --- |
+| Kreator konfiguracji (nośnik, szybkość, zaczernienie, tryb) | tak, kafelki i gotowe konfiguracje |
+| Sieć: DHCP, adres stały, Wi-Fi WPA2 | tak, z odczytem i sprawdzeniem |
+| Kalibracja nośnika, pomiar długości | tak |
+| Konsola poleceń (Open Communication with Printer) | tak, ZPL i SGD, USB i sieć |
+| Wydruk konfiguracji i konfiguracji sieci | tak |
+| Kopia i przywracanie ustawień, szablony | tak, z historią i eksportem |
+| Diagnostyka połączenia i USB | tak |
+| Pliki w pamięci drukarki (grafiki, czcionki) | tak |
+| Zarządzanie setkami drukarek naraz | tak (Flota, Na żywo, Serwis) |
+| Aktualizacja firmware drukarki | nie, tylko kontrola wersji we flocie |
+| Bluetooth i RFID | nie |
+| Rejestracja w chmurze Zebra Nucleus | nie (wymaga konta Zebra) |
+| Instalacja sterownika Windows | nie jest potrzebna, PrintHUB drukuje bezpośrednio |
 
 ## Klonowanie i przywracanie
 

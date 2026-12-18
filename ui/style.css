@@ -198,3 +198,10 @@ dialog.finder{width:640px}
 .log.note{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:center;padding:8px 0}
 .printerCard h4{margin:8px 0 0;font-size:13px;color:var(--muted)}
 #noteText{flex:1;min-width:220px}
+/* Kreator nowej drukarki */
+.wizSteps{display:flex;gap:6px;flex-wrap:wrap}.wizStep{display:flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font-size:13px}
+.wizStep b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--ink);font-size:12px}
+.wizStep.now{border-color:var(--o);color:var(--ink)}.wizStep.now b{background:var(--o);color:#0a0a0a}.wizStep.done{color:var(--ink)}.wizStep.done b{background:var(--success,#3ddc84);color:#0a0a0a}
+.wizRow{flex-wrap:wrap;align-items:flex-end}.profileBtn{flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px}.profileBtn small{color:var(--muted);font-weight:400}
+.toolGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-top:12px}.wizTools summary{cursor:pointer;list-style:none}.wizTools summary h3{display:inline}
+.dangerBtn{border-color:var(--red)}.dangerBtn b{color:var(--red)}.doneBox{border-color:var(--o)}.rawCode.tall{max-height:46vh}#wizCmd{width:100%;font-family:Consolas,monospace;font-size:13px}#allQ{width:100%;margin-bottom:8px}

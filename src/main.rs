@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod updates;
 use printhub::{
-    alerts, label, printer,
+    alerts, label, netcheck, printer,
     storage::{self, R},
     usb,
 };
@@ -219,6 +219,13 @@ async fn usb_diag() -> R<V> {
         .await
         .map_err(|e| e.to_string())?
 }
+/// Ping, printer ports and this computer's address for one IPv4 (setup wizard, "Test połączenia").
+#[tauri::command]
+async fn net_check(ip: String) -> R<V> {
+    tauri::async_runtime::spawn_blocking(move || netcheck::check(&ip))
+        .await
+        .map_err(|e| e.to_string())?
+}
 #[tauri::command]
 fn parse_config(text: String) -> R<V> {
     printer::setup::parse_config(&text)
@@ -251,6 +258,7 @@ fn main() {
             relocate,
             usb_list,
             usb_diag,
+            net_check,
             parse_config,
             validate_ip,
             updates::update,

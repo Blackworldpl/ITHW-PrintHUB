@@ -45,7 +45,7 @@ function setupView(){
  const chosen=TILES.filter(t=>cfg.on[t.id]&&t.id!=='after').length;
  const raw=cfg.raw?`<div class="panel stack"><div class="split"><div><h3>Kod bez kafelka (${cfg.unknown.length})</h3><p class="muted">Polecenia z wklejonego kodu, których nie ma na kafelkach. Wysyłane bez zmian i bez sprawdzania.</p></div><label class="check"><input type="checkbox" id="cfgSendRaw" ${cfg.sendRaw?'checked':''}> Wyślij też ten kod</label></div><pre class="rawCode">${esc(cfg.raw)}</pre></div>`:'';
  const res=cfg.result?resultPanel():'';
- return `<div class="stack"><div class="panel setupSource">${usb}${net}</div>${card}${d?`${res}<div class="tileGrid">${tiles}</div>${raw}<div class="panel split sendBar"><p>${chosen?`Wybrane kafelki: <b>${chosen}</b>. Każde wysłane ustawienie zostanie odczytane z drukarki i oznaczone ✓ lub ✗.`:'Włącz kafelki, które chcesz zmienić.'}</p>${btn('cfgSend','Wyślij konfigurację','primary')}</div>`:''}</div>`
+ return `<div class="stack">${wizSteps()}<div class="panel setupSource">${usb}${net}</div>${card}${d?`${wizProfiles()}${res}${wizAfter()}<div class="tileGrid">${tiles}</div>${raw}<div class="panel split sendBar"><p>${chosen?`Wybrane kafelki: <b>${chosen}</b>. Każde wysłane ustawienie zostanie odczytane z drukarki i oznaczone ✓ lub ✗.`:'Włącz kafelki, które chcesz zmienić.'}</p>${btn('cfgSend','Wyślij konfigurację','primary')}</div>`:''}</div>`
 }
 function usbCards(){
  if(!cfg.usbAt)return '<p class="muted">Szukanie drukarek USB…</p>';
@@ -243,7 +243,8 @@ async function setupAction(a,id){
  case 'cfgRead':cfg.checks=cfg.result=null;return identifySource();
  case 'cfgPaste':return pasteCode();
  case 'cfgCopy':return copyFromNetwork();
- case 'cfgSend':return sendConfig();
+ case 'cfgSend':return wizSend();
+ default:return wizAction(a,id);
  }
 }
 document.addEventListener('input',e=>{
