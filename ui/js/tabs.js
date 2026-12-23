@@ -3,7 +3,13 @@
 async function start(){
  try{window.splash?.step('Wczytywanie ewidencji…',30);const r=await call('load');window.splash?.step('Ewidencja: '+((r.data&&r.data.printers||[]).length)+' drukarek',70);db=normalize(r.data);revision=r.revision||0;dataPath=r.path||'';shared=!!r.shared;setSlots(parallel());trimLog();setInterval(()=>{followRemote();scheduleTick()},30000);setTimeout(scheduleTick,5000);setTimeout(()=>autoCheck().catch(fail),2500);setTimeout(()=>autoUpdate(),20000);
  tabs=(db.workspaces||[]).map(t=>Object.assign(makeTab(t.name,t.ids),{auto:!!t.auto}));if(!tabs.length)tabs.push(makeTab('Karta 1'));
- switchTab(tabs[db.activeWorkspace]||tabs[0],false);build=await call('build_number').then(v=>Number.isFinite(+v)?+v:0).catch(()=>0);version=await call('app_version').then(v=>typeof v==='string'?v:'').catch(()=>'');$('ver').textContent=version?'v'+version:'';if(r.migrated)info('Skopiowano dane z '+r.source)}
+ switchTab(tabs[db.activeWorkspace]||tabs[0],false);build=await call('build_number').then(v=>Number.isFinite(+v)?+v:0).catch(()=>0);version=await call('app_version').then(v=>typeof v==='string'?v:'').catch(()=>'');$('ver').textContent=version?'v'+version:'';if(version)call('interface_update',{action:'status',digest:''}).then(status=>{
+  if(status?.current&&$('ver')){
+   $('ver').textContent='v'+version+' · UI '+status.current;
+   $('ver').title='Wersja programu i numer interfejsu. Aktualizacje znajdziesz w ustawieniach.'
+  }
+ }).catch(()=>{});
+ if(r.migrated)info('Skopiowano dane z '+r.source)}
  catch(e){$('title').textContent='Problem z danymi';$('content').innerHTML=empty(5,'Nie udało się otworzyć ewidencji',esc(e),btn('folder','Otwórz folder')+btn('relocateLocal','Użyj danych lokalnych'));window.splash?.skip()}
  finally{window.splash?.step('Gotowe',100);window.splash?.ready()}
 }
