@@ -151,7 +151,7 @@ Wybierz kartę i odbiorców, potem Serwis → Uruchom diagnostykę. W ustawienia
 | Flota | Wersje firmware według modeli z wersją docelową i wyborem nieaktualnych, porównanie ustawień z drukarką wzorcową i szablon z wzorca, pliki na E:/R: (lista, wgrywanie grafiki jako GRF i czcionek TTF, usuwanie z weryfikacją) |
 | Raport floty | CSV i HTML do druku dla całej ewidencji: model, firmware, SN, DPI, ostatni stan, głowica i limit, licznik etykiet, etykiety na dzień, dni bez wydruku; podsumowanie modeli, wersji i drukarek do uwagi |
 | Historia | Wyniki operacji grupowych, filtrowanie błędów, raporty i eksport CSV. Pełne odpowiedzi konsoli nie trafiają do historii |
-| Ustawienia | TCP, limity czasu, jasny/ciemny motyw, ekran startowy, dźwięki, folder danych, kopia JSON, aktualizacja z prywatnego GitHub |
+| Ustawienia | TCP, limity czasu, jasny/ciemny motyw, ekran startowy, dźwięki, folder danych, kopia JSON, aktualizacje z publicznego GitHub |
 
 
 ## Utrzymanie floty
@@ -175,6 +175,20 @@ Dodaj kartę przyciskiem „+ Karta”. Zaznacz urządzenia w ewidencji osobno w
 Kliknij nazwę drukarki. Pobierz raport allcv i zapisz TXT. Raport może zawierać dane poufne. Nie jest obrazem pamięci drukarki. Zawartość zależy od firmware. Klonowanie obejmuje wybrane pola drukowania. Odczytaj parametry, wskaż inną kartę, porównaj i zatwierdź zgodne urządzenia. IP konfiguruje się osobno dla każdego urządzenia. Odczytaj interfejs Wi-Fi lub Ethernet, podaj wolny adres, maskę i bramę. Po aktywacji zmian zweryfikuj numer seryjny i adres. Sprawdzenie duplikatu dotyczy ewidencji. Poprzednie ustawienia sieci są w networkBackups w kopii JSON.
 
 ## Aktualizacja
+
+### Interfejs od v1.16
+
+W Ustawieniach otwórz aktualizacje i wybierz **Sprawdź interfejs**. Kliknij **Pobierz interfejs**, zamknij program i otwórz go ponownie. W tym samym oknie **Cofnij** przywraca poprzednią edycję, a następnie wersję wbudowaną. Jeśli pierwszy start nie zakończy się poprawnie, zamknij okno i uruchom program ponownie. Poprzedni interfejs wróci automatycznie. Kopia interfejsu nie cofa zmian w danych.
+
+Przy włączonym sprawdzaniu aktualizacji program szuka też edycji interfejsu. Pakiety pochodzą z publicznej gałęzi przypisanej do wersji silnika. Program sprawdza SHA-256 przy zatwierdzeniu i odczycie lokalnej kopii. Suma wykrywa zmianę pobranej treści, nie zastępuje podpisu wydawcy. Dostęp do zapisu na tej gałęzi powinny mieć wyłącznie osoby uprawnione do wydawania programu. Kod interfejsu korzysta z uprawnień aplikacji.
+
+### Wydanie interfejsu bez kompilacji
+
+Na gałęzi `ui-1.16.0` zmień już ładowane moduły JS lub CSS. Uruchom `node tests/interface.cjs` i `node tests/ui.cjs` na Windows. Utwórz pełną paczkę komendą `node tools/interface.cjs 1 "Opis zmian"` zwiększając numer przy każdej edycji. Zatwierdź razem zmiany w ui i channel.json na tej samej gałęzi. Nie dodawaj danych prywatnych. Dla tej gałęzi nie uruchamia się build.yml. Przenieś też poprawki do kolejnego wydania silnika. Przy nowej wersji silnika utwórz osobną gałąź ui-X.Y.Z z jej źródeł i plikiem channel.json z numerem edycji 0 i pustym obiektem files. Nowy silnik zaczyna od wbudowanego interfejsu.
+
+Zmiany w Rust, nowych zasobach, index.html, boot.js, js/updater.js i instalatorze nadal wymagają pełnego wydania. Poniższe zasady wersjonowania instalatora dotyczą main.
+
+### Instalator
 
 Aktualizacje pobierają się same z publicznych wydań na GitHub. Nie trzeba żadnego konta, tokenu ani dodatkowego programu.
 

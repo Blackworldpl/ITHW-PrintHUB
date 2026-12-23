@@ -374,6 +374,8 @@ try{
  await action('update');check(!$('gh')&&!$('modal').querySelector('[data-a=openToken]')&&$('modal').textContent.includes('nie wymaga żadnego konta'),'Updater needs no token');
  $('modal').querySelector('[type=submit]').click();await new Promise(r=>setTimeout(r,60));
  check($('release').textContent.includes('Masz najnowszą wersję')&&!invoked.some(([c,a])=>c==='update'&&a&&'token' in a),'Updater: up to date, no token sent');
+ $("uiCheck").click();await new Promise(r=>setTimeout(r,40));check($("uiGet"),"Interface offer");
+ $("uiGet").click();await new Promise(r=>setTimeout(r,40));check(invoked.some(([c,a])=>c==="interface_update"&&a.action==="install"&&a.digest==="test"),"Interface digest pinned");
  $('modal').querySelector('[data-a=openReleases]').click();check(invoked.some(([c,a])=>c==='open_page'&&a.page==='releases'),'Releases page opens');
  await action('close');
  window.updateMock=a=>a.install?(window.installed=a.install,{version:a.install,newer:true}):{source:'release',version:'v1.09',current:'1.08',newer:true,date:'2026-12-18T10:00:00Z',size:9.5e6,notes:'Nowe: aktualizacje z Releases'};

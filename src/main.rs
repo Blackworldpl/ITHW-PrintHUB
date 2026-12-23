@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod interface;
 mod updates;
 use printhub::{
     alerts, bridge, hotfolder, label, netcheck, plans, printer,
@@ -278,6 +279,25 @@ fn validate_ip(desired: V) -> R<()> {
 }
 fn main() {
     tauri::Builder::default()
+        .setup(|app| {
+            let package = interface::boot();
+            let config = &app.config().app.windows[0];
+            tauri::WebviewWindowBuilder::from_config(app, config)?
+                .on_web_resource_request(move |req, response| {
+                    let uri = req.uri();
+                    if !matches!(uri.host(), Some("tauri.localhost" | "localhost")) {
+                        return;
+                    }
+                    let path = uri.path().trim_start_matches('/');
+                    if let Some(data) = package["files"][path].as_str() {
+                        response.headers_mut().remove("content-length");
+                        response.headers_mut().remove("etag");
+                        *response.body_mut() = data.as_bytes().to_vec().into();
+                    }
+                })
+                .build()?;
+            Ok(())
+        })
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(win) = app.get_webview_window("main") {
@@ -313,6 +333,7 @@ fn main() {
             admin_password_status,
             admin_password_set,
             admin_password_clear,
+            interface::interface_update,
             updates::update,
             updates::build_number,
             updates::app_version,

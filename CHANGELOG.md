@@ -2,6 +2,12 @@
 
 Każda zmiana w kodzie to nowa wersja. Nagłówek sekcji ma postać `## v1.08 · data` i musi się zgadzać z wersją w `Cargo.toml` (1.8.0 to v1.08). Treść sekcji trafia do opisu wydania na GitHub.
 
+## v1.16 · 2026-12-23
+
+- Osobne aktualizacje widoków i funkcji interfejsu bez ponownej instalacji PrintHUB.
+- Sprawdzanie zgodności pakietu i sumy SHA-256. Zmiany wchodzą po ponownym uruchomieniu.
+- Możliwość cofnięcia edycji i powrót do poprzedniego interfejsu po nieudanym pierwszym starcie.
+
 ## v1.15 · 2026-12-18
 
 Etykieta drukarki jednym przyciskiem.

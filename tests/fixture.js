@@ -1,4 +1,5 @@
 window.extraCmds={
+ interface_update:a=>a.action==="check"?{newer:true,hash:"test",revision:1,size:456,notes:"Nowe widoki"}:{current:0},
  hot_scan:a=>window.hotErr?Promise.reject(window.hotErr):({files:(window.hotFiles||[]).splice(0),skipped:window.hotSkipped?window.hotSkipped.splice(0):[]}),
  hot_finish:a=>((window.hotFinished||=[]).push(a),null),
  bridge_status:()=>window.bridgeState||{running:false},
