@@ -52,7 +52,7 @@ async function batch(ps,request){
  while(queue.length&&!job.cancel){
  const p=queue.shift();let r;
  try{
- const raw=await execute({...request,printer:p,before:previous?.get(p.id)||null});
+ const raw=op==='netTicket'?await ticketSend(p,request.network,job):await execute({...request,printer:p,before:previous?.get(p.id)||null});
  if(op==='preview'){
  if(!raw.serial||[...plans.values()].some(x=>x.serial===raw.serial))throw Error('Brak lub duplikat numeru seryjnego celu.');
  plans.set(p.id,raw);

@@ -15,15 +15,55 @@ function render(){
 }
 
 function edit(id){
- const p=printer(id)||{};
- dialog(id?'Edytuj drukarkę':'Dodaj drukarkę',`<div class="grid">${['name','ip','group','location','inventoryModel','serial'].map((k,i)=>input(k,['Nazwa','Adres IPv4 lub DNS','Grupa','Lokalizacja','Model','Numer seryjny'][i],p[k]||'','text',i<2?'required':k==='location'?'maxlength="60"':'')).join('')}</div>${id?btn('delete','Usuń drukarkę','danger',id):''}`,async()=>{
- let v={...p,id:id||uid()};for(const k of ['name','ip','group','location','inventoryModel','serial'])v[k]=$(k).value.trim();
- if(!v.name||!v.ip||printers().some(x=>x.id!==id&&x.ip.toLowerCase()===v.ip.toLowerCase()))throw Error('Podaj nazwę i unikalny adres.');
- const before=printers();db.printers=id?before.map(x=>x.id===id?v:x):[v,...before];
- try{await save()}catch(e){db.printers=before;throw e}
- for(const t of tabs){if(t.selected.has(id))invalidateWatch(t);t.last.delete(id);t.preview=null}last.delete(id);preview=null;search=filter=group='';render()
- });
- if($('modal').querySelector('.danger[data-a]'))$('modal').querySelector('.danger[data-a]').type='button'
+ const p=printer(id)||{},modal=$('modal');
+ if(id&&!p.id)throw Error('Nie ma takiej drukarki w ewidencji.');
+ delete modal.dataset.card;modal.classList.remove('cardWin');
+ const fields={ip:'Adres IPv4 lub DNS',name:'Nazwa w ewidencji',inventoryModel:'Model',serial:'Numer seryjny',group:'Grupa',location:'Lokalizacja'};
+ const key=k=>k==='group'?'entryGroup':k;
+ const box=k=>modal.querySelector('#'+key(k));
+ const initial=Object.fromEntries(Object.keys(fields).map(k=>[k,String(p[k]||'')]));
+ const form=Object.entries(fields).map(([k,label])=>input(key(k),label,initial[k],'text',k==='ip'||k==='name'?'required':k==='location'?'maxlength="60"':'')).join('');
+ dialog(id?'Edytuj drukarkę':'Dodaj drukarkę',`<div class="split"><p>Podaj adres i pobierz dane. Zapis zmienia tylko ewidencję PrintHUB.</p><button type="button" class="primary" id="entryFetch">Pobierz z drukarki</button></div>
+ <div class="grid">${form}</div><div id="entryReading" hidden class="panel stack"></div>
+ <div class="split"><button type="button" id="entryReset">Przywróć pola</button>${id?btn('delete','Usuń drukarkę','danger',id):''}</div>`,async()=>{
+  const v={...p,id:id||uid()};
+  for(const k of Object.keys(fields))v[k]=box(k).value.trim();
+  if(!v.name||!v.ip||printers().some(x=>x.id!==id&&String(x.ip||'').toLowerCase()===v.ip.toLowerCase()))throw Error('Podaj nazwę i unikalny adres.');
+  if(v.ip!==initial.ip&&Object.values(db.pendingIPs||{}).some(x=>x.desired?.addr===v.ip))throw Error('Ten adres czeka na weryfikację.');
+  if(id&&db.pendingIPs?.[id]&&v.ip!==initial.ip)throw Error('Najpierw zweryfikuj wcześniejszą zmianę IP.');
+  if(v.serial&&v.serial!==initial.serial&&printers().some(x=>x.id!==id&&String(x.serial||'').toUpperCase()===v.serial.toUpperCase()))throw Error('Ten numer seryjny jest już w ewidencji.');
+  if(id&&(locked.has(id)||polling.has(id)||checking.has(id)))throw Error('Trwa odczyt. Zapisz za chwilę.');
+  if(id&&printer(id)!==p)throw Error('Wpis zmienił się. Otwórz go ponownie.');
+  if(v.ip!==initial.ip||v.serial!==initial.serial)delete v.detected;
+  const before=printers();db.printers=id?before.map(x=>x.id===id?v:x):[v,...before];
+  try{await save()}catch(e){db.printers=before;throw e}
+  for(const t of tabs){if(id&&t.selected.has(id)&&v.ip!==initial.ip)invalidateWatch(t);if(id&&(v.ip!==initial.ip||v.serial!==initial.serial))t.last.delete(id);t.preview=null}
+  if(id&&(v.ip!==initial.ip||v.serial!==initial.serial))health.delete(id);
+  preview=null;if(!id)search=filter=group='';render();info('Zapisano · '+v.name)
+ },'Zapisz w ewidencji');
+ modal.querySelector('[data-a=delete]')?.setAttribute('type','button');
+ const panel=$('entryReading');
+ function resetReading(){panel.hidden=true;panel.replaceChildren();$('err').textContent=''}
+ box('ip').oninput=resetReading;
+ $('entryReset').onclick=()=>{for(const k in fields)box(k).value=initial[k];resetReading()};
+ $('entryFetch').onclick=()=>guarded(async()=>{
+  const ip=box('ip').value.trim();
+  if(!ip)throw Error('Podaj adres IP lub DNS drukarki.');
+  const peer=printers().find(x=>x.ip?.toLowerCase()===ip.toLowerCase());
+  if(peer&&peer.id!==id)throw Error('Adres jest już przypisany do '+peer.name+'. Otwórz ten wpis.');
+  if(id&&(!await waitFree([id])||checking.has(id)||locked.has(id)))throw Error('Drukarka jest zajęta.');
+  if(id)locked.add(id);
+  let d;
+  try{d=await ticketRead({ip,serial:initial.serial},{...db.network})}finally{if(id)locked.delete(id)}
+  const data={name:d.name,inventoryModel:d.model,serial:d.serial,ip:d.ip};
+  for(const [k,v] of Object.entries(data))if(v&&!box(k).value.trim())box(k).value=v;
+  const changes=Object.entries(data).filter(([k,v])=>v&&v!==box(k).value.trim());
+  panel.hidden=false;
+  panel.innerHTML=`<b>Odczyt z urządzenia</b><div>${ticketLines(d,{ip}).map(l=>esc(l)).join('<br>')}</div>
+  ${changes.length?'<p>Puste pola uzupełniono. Wybierz, które istniejące wartości zastąpić.</p>':''}
+  ${changes.map(([k,v])=>`<button type="button" data-use="${k}">${fields[k]} · ${esc(v)}</button>`).join('')}`;
+  for(const b of panel.querySelectorAll('[data-use]'))b.onclick=()=>{const k=b.dataset.use;box(k).value=data[k];b.disabled=true;b.textContent='Użyto · '+data[k]}
+ }).catch(fail)
 }
 function template(t={}){
  dialog('Nowy szablon',`<div class="grid">${input('tn','Nazwa',t.name||'','text','required')+input('tm','Model',t.code||t.model||'','text','required')}<label>Rozdzielczość<select id="td">${[6,8,12,24].map(v=>option(v,v+' pkt/mm',t.dpm||8)).join('')}</select></label></div><p>Puste pola pozostaną bez zmian.</p><div class="grid">${fields.map((k,i)=>i===7?`<label>Metoda druku<select id="f7">${option('','Pomiń',t.values?.[k]) + option('direct thermal','Termiczna',t.values?.[k])+option('thermal trans','Termotransferowa',t.values?.[k])}</select></label>`:input('f'+i,labels[i],t.values?.[k]??'','number',['min="0" max="30" step="any"','min="1" max="18" step="any"','min="2" max="32000"','min="1" max="32000"','min="-9999" max="9999"','min="-120" max="120"','min="-120" max="120"'][i])).join('')}</div>`,async()=>{

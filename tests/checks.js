@@ -536,7 +536,8 @@ try{
   await action('device','0');check($('modal').querySelector('[data-a=asCard]'),'The printer card has the label button');
   await action('asCard','0');check($('modal').querySelector('[data-asloc="0"]')&&$('asWhere').value==='self','The label dialog asks for the location');
   window.invoked.length=0;await submit();
-  check($('modal').open&&/lokalizacj/i.test($('err').textContent)&&!assetCalls().length,'An empty location stops printing');
+  check(assetCalls().length===1&&assetCalls()[0].print,'Location is optional');
+  await action('asCard','0');window.invoked.length=0;
   $('modal').querySelector('[data-asloc="0"]').value='Magazyn A';await submit();await tick(300);
   let req=assetCalls();
   check(a.location==='Magazyn A'&&req.length===1&&req[0].print===true&&req[0].printer.location==='Magazyn A','The label prints on the printer itself with the saved location');

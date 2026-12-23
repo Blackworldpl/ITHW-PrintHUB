@@ -76,12 +76,12 @@ function device(id,retain=false){
  dialog(p.name||p.ip||'Drukarka',`<div class="printerCard stack">
  <div class="cardState ${busyNow?'busy':k}"><i></i><div><b>${busyNow||esc(stateText(s))}</b><p>${busyNow?'Łączenie z '+esc(p.ip)+'…':s?'Sprawdzono '+esc(ago(s.at))+(s.ok?'':' · '+esc(friendly(s.detail,p))):'Kliknij „Sprawdź”, żeby odczytać stan drukarki.'}</p></div></div>
  <dl class="facts">${fact('Adres IP',p.ip,'ip')}${fact('Model',d.model||p.inventoryModel)}${fact('Numer seryjny',p.serial||d.serial)}${fact('Firmware',d.firmware)}${fact('Grupa',p.group)}${fact('Lokalizacja',p.location)}${fact('Głowica',w?wearText(w):'')}</dl>
- <div class="row cardLinks">${p.ip?btn('webPanel','Panel WWW drukarki','flat',id)+btn('copyIP','Kopiuj IP','flat',id):''}${p.notes?.length?`<span class="muted">Notatka: ${esc(p.notes[0].text.slice(0,90))}</span>`:''}</div>
+ <div class="row cardLinks">${btn('asNetwork','Drukuj dane sieciowe','primary',id)+btn('editDevice','Edytuj wpis','',id)}${p.ip?btn('webPanel','Panel WWW drukarki','flat',id)+btn('copyIP','Kopiuj IP','flat',id):''}${p.notes?.length?`<span class="muted">Notatka: ${esc(p.notes[0].text.slice(0,90))}</span>`:''}</div>
  <div class="bigActs">${bigBtn('qStatus','Sprawdź','stan, model, firmware',id,'primary')}${bigBtn('qLabel','Drukuj test','arkusz testowy',id)}${bigBtn('qFeed','Wysuń etykietę','jedna pusta',id)}${bigBtn('qCalibrate','Kalibruj','czujnik nośnika',id)}${bigBtn('qDiagnose','Diagnostyka','głowica, liczniki',id)}${bigBtn('asCard','Etykieta drukarki','nazwa, IP, SN, kod',id)}</div>
  ${cardMsg?.id===id?`<div class="cardMsg ${cardMsg.ok===null?'ask':cardMsg.ok?'good':'badMsg'}"><b>${esc(cardMsg.text)}</b>${cardMsg.extra?`<pre>${esc(cardMsg.extra)}</pre>`:''}</div>`:''}
  <details ${snapshot?'open':''}><summary>Ustawienia drukarki</summary><div class="stack">
   <p class="muted">Odczyt zaczernienia, prędkości, szerokości, długości i przesunięć. Z odczytu zrobisz szablon dla innych drukarek.</p>
-  <div class="row">${btn('varsOpen','Wszystkie ustawienia (podgląd i edycja)','primary',id)+btn('deviceRead','Odczytaj ustawienia','',id)+btn('applyHere','Wgraj szablon…','',id)}</div>
+  <div class="row">${btn('asRename','Zmień nazwę w drukarce','',id)+btn('varsOpen','Wszystkie ustawienia (podgląd i edycja)','primary',id)+btn('deviceRead','Odczytaj ustawienia','',id)+btn('applyHere','Wgraj szablon…','',id)}</div>
   ${snapshot?`<p>${esc(snapshot.detail)} · SN ${esc(snapshot.serial)}</p>${paramGrid(snapshot.values,true)}<div class="row">${btn('saveSource','Zapisz zaznaczone jako szablon','',id)}</div>
   <label>Skopiuj zaznaczone na drukarki z karty<select id="dest">${tabs.filter(t=>!t.selected.has(id)&&t.selected.size&&!t.job).map(t=>option(t.id,t.name+' · '+t.selected.size+' drukarek',active.id)).join('')||'<option value="">Najpierw zaznacz drukarki docelowe w osobnej karcie</option>'}</select></label>
   <p class="muted">Model i rozdzielczość muszą się zgadzać. Adres IP i nazwa zostają bez zmian.</p><div class="row">${btn('clone','Porównaj i skopiuj…','',id)}</div>`:''}
@@ -103,7 +103,7 @@ function device(id,retain=false){
   ${printerHistory(p).map(h=>`<div class="log"><span class="badge ${h.result.status==='Sukces'?'ok':h.result.status==='Błąd'?'bad':''}">${esc(h.result.status||'')}</span> <span class="muted">${esc(new Date(h.at).toLocaleString('pl-PL'))}</span> ${esc(h.action)}${h.result.detail?' · '+esc(String(h.result.detail).slice(0,140)):''}</div>`).join('')||'<p class="muted">Brak zapisanych operacji.</p>'}
  </div></details>
  <details ${report?'open':''}><summary>Więcej</summary><div class="stack">
-  <div class="row">${btn('qRestart',cardConfirm==='restart'+id?'Restart · potwierdź':'Restart',cardConfirm==='restart'+id?'danger':'',id)+btn('dump','Pobierz pełny raport (allcv)','',id)+btn('editDevice','Edytuj wpis','',id)}</div>
+  <div class="row">${btn('qRestart',cardConfirm==='restart'+id?'Restart · potwierdź':'Restart',cardConfirm==='restart'+id?'danger':'',id)+btn('dump','Pobierz pełny raport (allcv)','',id)}</div>
   ${report?`<p>Raport może zawierać dane sieciowe i nie jest zapisywany w historii.</p>${btn('downloadReport','Zapisz raport TXT','',id)}<details><summary>Podgląd</summary><pre>${esc(report.report)}</pre></details>`:''}
  </div></details>
  </div>`,()=>{const f=document.activeElement;if(f?.tagName==='INPUT'&&$('modal').contains(f)){if(f.id==='noteText')action('addNote',id).catch(fail);return false}},'Zamknij');
